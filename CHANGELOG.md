@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 1.3.0
+
 ### Added
 - Pieces archive import: `kango import pieces <folder>` and, for the desktop
   database, `kangoos_app --import-pieces <folder>`. Workstream events,
