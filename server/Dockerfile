@@ -1,4 +1,4 @@
-FROM dart:3.7.3 AS build
+FROM dart:3.14.2 AS build
 
 WORKDIR /build
 

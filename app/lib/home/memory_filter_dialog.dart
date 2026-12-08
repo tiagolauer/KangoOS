@@ -118,7 +118,7 @@ class _MemoryFilterSheetState extends State<_MemoryFilterSheet> {
               Text('PERÍODO', style: theme.textTheme.labelSmall),
               const SizedBox(height: 8),
               DropdownButtonFormField<int>(
-                value: _periodDays,
+                initialValue: _periodDays,
                 decoration: const InputDecoration(isDense: true),
                 items: const [
                   DropdownMenuItem(value: 0, child: Text('Todo o histórico')),

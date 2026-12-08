@@ -9,6 +9,18 @@
 # packages, and plugins designed to encourage good coding practices.
 include: package:flutter_lints/flutter.yaml
 
+analyzer:
+  # package:flutter/material.dart is deprecated since Flutter 3.47, but the
+  # markdown and highlight packages still build on it. Drop this once the app
+  # and those packages move to material_ui.
+  errors:
+    deprecated_member_use: ignore
+  exclude:
+    - build/**
+    - windows/**
+    - macos/**
+    - linux/**
+
 linter:
   # The lint rules applied to this project can be customized in the
   # section below to disable rules from the `package:flutter_lints/flutter.yaml`

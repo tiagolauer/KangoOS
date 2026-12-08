@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_gen/gen_l10n/app_localizations.dart';
+import 'package:kangoos_app/l10n/app_localizations.dart';
 import 'package:kangoos_core/kangoos_core.dart';
 
 import 'settings_repository.dart';
@@ -94,7 +94,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             padding: const EdgeInsets.all(24),
             children: [
               DropdownButtonFormField<LlmProviderKind>(
-                value: _settings.provider,
+                initialValue: _settings.provider,
                 decoration: InputDecoration(labelText: l10n.llmProvider),
                 items: LlmProviderKind.values
                     .map((kind) => DropdownMenuItem(
@@ -143,7 +143,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               if (!isOllama) ...[
                 const SizedBox(height: 12),
                 DropdownButtonFormField<ReasoningEffort>(
-                  value: _settings.reasoningEffort,
+                  initialValue: _settings.reasoningEffort,
                   decoration: InputDecoration(
                     labelText: l10n.llmReasoningMode,
                     helperText: l10n.llmReasoningHint,
