@@ -15,3 +15,15 @@ class ImportedDocuments extends Table {
     {source, collection, externalId},
   ];
 }
+
+class ImportedDocumentLinks extends Table {
+  TextColumn get nativeTable => text()();
+  IntColumn get nativeId => integer()();
+  IntColumn get documentId => integer()();
+
+  @override
+  Set<Column> get primaryKey => {nativeTable, nativeId, documentId};
+
+  @override
+  bool get withoutRowId => true;
+}

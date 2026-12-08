@@ -140,6 +140,54 @@ void main() {
       await upgraded.select(upgraded.importedDocuments).get(),
       hasLength(1),
     );
-    expect(KangoosDatabase.currentSchemaVersion, 23);
+    expect(KangoosDatabase.currentSchemaVersion, 24);
+  });
+
+  test('schema 23 learns to erase archived documents', () async {
+    final directory = Directory.systemTemp.createTempSync('kangoos_import_');
+    addTearDown(() => directory.deleteSync(recursive: true));
+    final file = File('${directory.path}/kangoos.db');
+    final previous = KangoosDatabase.native(file);
+    final activityId = await previous.logActivity(
+      ActivitiesCompanion.insert(
+        appName: 'Code',
+        windowTitle: 'imported',
+        sourceId: const Value('${piecesActivitySourcePrefix}e1'),
+      ),
+    );
+    await previous
+        .into(previous.importedDocuments)
+        .insert(
+          ImportedDocumentsCompanion.insert(
+            source: piecesImportSource,
+            collection: 'workstreamEvents',
+            externalId: 'e1',
+            body: '{"title":"kept until deleted"}',
+            nativeTable: const Value('activities'),
+            nativeId: Value(activityId),
+          ),
+        );
+    for (final statement in const [
+      'DROP TRIGGER imported_documents_activities_ad;',
+      'DROP TRIGGER imported_documents_activities_au;',
+      'DROP TRIGGER imported_documents_memory_episodes_ad;',
+      'DROP TRIGGER imported_documents_conversations_ad;',
+      'DROP TRIGGER imported_documents_conversation_messages_ad;',
+      'DROP INDEX imported_documents_native;',
+      'DROP TABLE imported_document_links;',
+      'PRAGMA user_version = 23;',
+    ]) {
+      await previous.customStatement(statement);
+    }
+    await previous.close();
+
+    final upgraded = KangoosDatabase.native(file);
+    addTearDown(upgraded.close);
+    await upgraded.deleteActivity(activityId);
+
+    final document =
+        await upgraded.select(upgraded.importedDocuments).getSingle();
+    expect(document.body, erasedImportedDocumentBody);
+    expect(document.nativeId, isNull);
   });
 }

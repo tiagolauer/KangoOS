@@ -5839,6 +5839,277 @@ class ImportedDocumentsCompanion extends UpdateCompanion<ImportedDocument> {
   }
 }
 
+class $ImportedDocumentLinksTable extends ImportedDocumentLinks
+    with TableInfo<$ImportedDocumentLinksTable, ImportedDocumentLink> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ImportedDocumentLinksTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _nativeTableMeta = const VerificationMeta(
+    'nativeTable',
+  );
+  @override
+  late final GeneratedColumn<String> nativeTable = GeneratedColumn<String>(
+    'native_table',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _nativeIdMeta = const VerificationMeta(
+    'nativeId',
+  );
+  @override
+  late final GeneratedColumn<int> nativeId = GeneratedColumn<int>(
+    'native_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _documentIdMeta = const VerificationMeta(
+    'documentId',
+  );
+  @override
+  late final GeneratedColumn<int> documentId = GeneratedColumn<int>(
+    'document_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [nativeTable, nativeId, documentId];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'imported_document_links';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<ImportedDocumentLink> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('native_table')) {
+      context.handle(
+        _nativeTableMeta,
+        nativeTable.isAcceptableOrUnknown(
+          data['native_table']!,
+          _nativeTableMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_nativeTableMeta);
+    }
+    if (data.containsKey('native_id')) {
+      context.handle(
+        _nativeIdMeta,
+        nativeId.isAcceptableOrUnknown(data['native_id']!, _nativeIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nativeIdMeta);
+    }
+    if (data.containsKey('document_id')) {
+      context.handle(
+        _documentIdMeta,
+        documentId.isAcceptableOrUnknown(data['document_id']!, _documentIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_documentIdMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {nativeTable, nativeId, documentId};
+  @override
+  ImportedDocumentLink map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ImportedDocumentLink(
+      nativeTable:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.string,
+            data['${effectivePrefix}native_table'],
+          )!,
+      nativeId:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.int,
+            data['${effectivePrefix}native_id'],
+          )!,
+      documentId:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.int,
+            data['${effectivePrefix}document_id'],
+          )!,
+    );
+  }
+
+  @override
+  $ImportedDocumentLinksTable createAlias(String alias) {
+    return $ImportedDocumentLinksTable(attachedDatabase, alias);
+  }
+
+  @override
+  bool get withoutRowId => true;
+}
+
+class ImportedDocumentLink extends DataClass
+    implements Insertable<ImportedDocumentLink> {
+  final String nativeTable;
+  final int nativeId;
+  final int documentId;
+  const ImportedDocumentLink({
+    required this.nativeTable,
+    required this.nativeId,
+    required this.documentId,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['native_table'] = Variable<String>(nativeTable);
+    map['native_id'] = Variable<int>(nativeId);
+    map['document_id'] = Variable<int>(documentId);
+    return map;
+  }
+
+  ImportedDocumentLinksCompanion toCompanion(bool nullToAbsent) {
+    return ImportedDocumentLinksCompanion(
+      nativeTable: Value(nativeTable),
+      nativeId: Value(nativeId),
+      documentId: Value(documentId),
+    );
+  }
+
+  factory ImportedDocumentLink.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ImportedDocumentLink(
+      nativeTable: serializer.fromJson<String>(json['nativeTable']),
+      nativeId: serializer.fromJson<int>(json['nativeId']),
+      documentId: serializer.fromJson<int>(json['documentId']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'nativeTable': serializer.toJson<String>(nativeTable),
+      'nativeId': serializer.toJson<int>(nativeId),
+      'documentId': serializer.toJson<int>(documentId),
+    };
+  }
+
+  ImportedDocumentLink copyWith({
+    String? nativeTable,
+    int? nativeId,
+    int? documentId,
+  }) => ImportedDocumentLink(
+    nativeTable: nativeTable ?? this.nativeTable,
+    nativeId: nativeId ?? this.nativeId,
+    documentId: documentId ?? this.documentId,
+  );
+  ImportedDocumentLink copyWithCompanion(ImportedDocumentLinksCompanion data) {
+    return ImportedDocumentLink(
+      nativeTable:
+          data.nativeTable.present ? data.nativeTable.value : this.nativeTable,
+      nativeId: data.nativeId.present ? data.nativeId.value : this.nativeId,
+      documentId:
+          data.documentId.present ? data.documentId.value : this.documentId,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ImportedDocumentLink(')
+          ..write('nativeTable: $nativeTable, ')
+          ..write('nativeId: $nativeId, ')
+          ..write('documentId: $documentId')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(nativeTable, nativeId, documentId);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ImportedDocumentLink &&
+          other.nativeTable == this.nativeTable &&
+          other.nativeId == this.nativeId &&
+          other.documentId == this.documentId);
+}
+
+class ImportedDocumentLinksCompanion
+    extends UpdateCompanion<ImportedDocumentLink> {
+  final Value<String> nativeTable;
+  final Value<int> nativeId;
+  final Value<int> documentId;
+  const ImportedDocumentLinksCompanion({
+    this.nativeTable = const Value.absent(),
+    this.nativeId = const Value.absent(),
+    this.documentId = const Value.absent(),
+  });
+  ImportedDocumentLinksCompanion.insert({
+    required String nativeTable,
+    required int nativeId,
+    required int documentId,
+  }) : nativeTable = Value(nativeTable),
+       nativeId = Value(nativeId),
+       documentId = Value(documentId);
+  static Insertable<ImportedDocumentLink> custom({
+    Expression<String>? nativeTable,
+    Expression<int>? nativeId,
+    Expression<int>? documentId,
+  }) {
+    return RawValuesInsertable({
+      if (nativeTable != null) 'native_table': nativeTable,
+      if (nativeId != null) 'native_id': nativeId,
+      if (documentId != null) 'document_id': documentId,
+    });
+  }
+
+  ImportedDocumentLinksCompanion copyWith({
+    Value<String>? nativeTable,
+    Value<int>? nativeId,
+    Value<int>? documentId,
+  }) {
+    return ImportedDocumentLinksCompanion(
+      nativeTable: nativeTable ?? this.nativeTable,
+      nativeId: nativeId ?? this.nativeId,
+      documentId: documentId ?? this.documentId,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (nativeTable.present) {
+      map['native_table'] = Variable<String>(nativeTable.value);
+    }
+    if (nativeId.present) {
+      map['native_id'] = Variable<int>(nativeId.value);
+    }
+    if (documentId.present) {
+      map['document_id'] = Variable<int>(documentId.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ImportedDocumentLinksCompanion(')
+          ..write('nativeTable: $nativeTable, ')
+          ..write('nativeId: $nativeId, ')
+          ..write('documentId: $documentId')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$KangoosDatabase extends GeneratedDatabase {
   _$KangoosDatabase(QueryExecutor e) : super(e);
   $KangoosDatabaseManager get managers => $KangoosDatabaseManager(this);
@@ -5861,6 +6132,8 @@ abstract class _$KangoosDatabase extends GeneratedDatabase {
   late final $LocalPersonasTable localPersonas = $LocalPersonasTable(this);
   late final $ImportedDocumentsTable importedDocuments =
       $ImportedDocumentsTable(this);
+  late final $ImportedDocumentLinksTable importedDocumentLinks =
+      $ImportedDocumentLinksTable(this);
   late final Index snippetsUpdatedAtIdx = Index(
     'snippets_updated_at_idx',
     'CREATE INDEX snippets_updated_at_idx ON snippets (updated_at)',
@@ -5909,6 +6182,7 @@ abstract class _$KangoosDatabase extends GeneratedDatabase {
     connectorToolPermissions,
     localPersonas,
     importedDocuments,
+    importedDocumentLinks,
     snippetsUpdatedAtIdx,
     activitiesCapturedAtIdx,
     activitySummariesPeriodEndIdx,
@@ -9012,6 +9286,192 @@ typedef $$ImportedDocumentsTableProcessedTableManager =
       ImportedDocument,
       PrefetchHooks Function()
     >;
+typedef $$ImportedDocumentLinksTableCreateCompanionBuilder =
+    ImportedDocumentLinksCompanion Function({
+      required String nativeTable,
+      required int nativeId,
+      required int documentId,
+    });
+typedef $$ImportedDocumentLinksTableUpdateCompanionBuilder =
+    ImportedDocumentLinksCompanion Function({
+      Value<String> nativeTable,
+      Value<int> nativeId,
+      Value<int> documentId,
+    });
+
+class $$ImportedDocumentLinksTableFilterComposer
+    extends Composer<_$KangoosDatabase, $ImportedDocumentLinksTable> {
+  $$ImportedDocumentLinksTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get nativeTable => $composableBuilder(
+    column: $table.nativeTable,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get nativeId => $composableBuilder(
+    column: $table.nativeId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get documentId => $composableBuilder(
+    column: $table.documentId,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$ImportedDocumentLinksTableOrderingComposer
+    extends Composer<_$KangoosDatabase, $ImportedDocumentLinksTable> {
+  $$ImportedDocumentLinksTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get nativeTable => $composableBuilder(
+    column: $table.nativeTable,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get nativeId => $composableBuilder(
+    column: $table.nativeId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get documentId => $composableBuilder(
+    column: $table.documentId,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$ImportedDocumentLinksTableAnnotationComposer
+    extends Composer<_$KangoosDatabase, $ImportedDocumentLinksTable> {
+  $$ImportedDocumentLinksTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get nativeTable => $composableBuilder(
+    column: $table.nativeTable,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get nativeId =>
+      $composableBuilder(column: $table.nativeId, builder: (column) => column);
+
+  GeneratedColumn<int> get documentId => $composableBuilder(
+    column: $table.documentId,
+    builder: (column) => column,
+  );
+}
+
+class $$ImportedDocumentLinksTableTableManager
+    extends
+        RootTableManager<
+          _$KangoosDatabase,
+          $ImportedDocumentLinksTable,
+          ImportedDocumentLink,
+          $$ImportedDocumentLinksTableFilterComposer,
+          $$ImportedDocumentLinksTableOrderingComposer,
+          $$ImportedDocumentLinksTableAnnotationComposer,
+          $$ImportedDocumentLinksTableCreateCompanionBuilder,
+          $$ImportedDocumentLinksTableUpdateCompanionBuilder,
+          (
+            ImportedDocumentLink,
+            BaseReferences<
+              _$KangoosDatabase,
+              $ImportedDocumentLinksTable,
+              ImportedDocumentLink
+            >,
+          ),
+          ImportedDocumentLink,
+          PrefetchHooks Function()
+        > {
+  $$ImportedDocumentLinksTableTableManager(
+    _$KangoosDatabase db,
+    $ImportedDocumentLinksTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer:
+              () => $$ImportedDocumentLinksTableFilterComposer(
+                $db: db,
+                $table: table,
+              ),
+          createOrderingComposer:
+              () => $$ImportedDocumentLinksTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer:
+              () => $$ImportedDocumentLinksTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> nativeTable = const Value.absent(),
+                Value<int> nativeId = const Value.absent(),
+                Value<int> documentId = const Value.absent(),
+              }) => ImportedDocumentLinksCompanion(
+                nativeTable: nativeTable,
+                nativeId: nativeId,
+                documentId: documentId,
+              ),
+          createCompanionCallback:
+              ({
+                required String nativeTable,
+                required int nativeId,
+                required int documentId,
+              }) => ImportedDocumentLinksCompanion.insert(
+                nativeTable: nativeTable,
+                nativeId: nativeId,
+                documentId: documentId,
+              ),
+          withReferenceMapper:
+              (p0) =>
+                  p0
+                      .map(
+                        (e) => (
+                          e.readTable(table),
+                          BaseReferences(db, table, e),
+                        ),
+                      )
+                      .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$ImportedDocumentLinksTableProcessedTableManager =
+    ProcessedTableManager<
+      _$KangoosDatabase,
+      $ImportedDocumentLinksTable,
+      ImportedDocumentLink,
+      $$ImportedDocumentLinksTableFilterComposer,
+      $$ImportedDocumentLinksTableOrderingComposer,
+      $$ImportedDocumentLinksTableAnnotationComposer,
+      $$ImportedDocumentLinksTableCreateCompanionBuilder,
+      $$ImportedDocumentLinksTableUpdateCompanionBuilder,
+      (
+        ImportedDocumentLink,
+        BaseReferences<
+          _$KangoosDatabase,
+          $ImportedDocumentLinksTable,
+          ImportedDocumentLink
+        >,
+      ),
+      ImportedDocumentLink,
+      PrefetchHooks Function()
+    >;
 
 class $KangoosDatabaseManager {
   final _$KangoosDatabase _db;
@@ -9041,4 +9501,6 @@ class $KangoosDatabaseManager {
       $$LocalPersonasTableTableManager(_db, _db.localPersonas);
   $$ImportedDocumentsTableTableManager get importedDocuments =>
       $$ImportedDocumentsTableTableManager(_db, _db.importedDocuments);
+  $$ImportedDocumentLinksTableTableManager get importedDocumentLinks =>
+      $$ImportedDocumentLinksTableTableManager(_db, _db.importedDocumentLinks);
 }

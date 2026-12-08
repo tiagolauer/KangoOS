@@ -33,6 +33,15 @@ class MemoryDeletionFilter {
   final Set<MemoryType> memoryTypes;
   final bool preserveImported;
 
+  bool get coversEverything =>
+      start == null &&
+      end == null &&
+      activityIds.isEmpty &&
+      applications.isEmpty &&
+      modalities.isEmpty &&
+      !preserveImported &&
+      memoryTypes.contains(MemoryType.activity);
+
   void validate() {
     if (start != null && end != null && !start!.isBefore(end!)) {
       throw ArgumentError.value(end, 'end', 'must be after start');

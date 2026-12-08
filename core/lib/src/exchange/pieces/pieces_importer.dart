@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math';
 
 import 'package:drift/drift.dart';
 
@@ -120,6 +121,8 @@ class PiecesImporter {
   static const _tags = 'tags';
   static const _signals = 'signals';
   static const _sources = 'workstreamPatternEngineSources';
+  static const _episodeSourceRelations = [_annotations, _signals];
+  static const _linkChunkSize = 500;
   static const _projectedCollections = {
     _events,
     _summaries,
@@ -177,7 +180,10 @@ class PiecesImporter {
       await _archiveOnly(name);
     }
     if (_totals.containsKey(_events)) await _importEvents();
-    if (_totals.containsKey(_summaries)) await _importSummaries();
+    if (_totals.containsKey(_summaries)) {
+      await _importSummaries();
+      if (!options.dryRun) await _linkEpisodeSources();
+    }
     if (_totals.containsKey(_conversations)) await _importConversations();
     if (_totals.containsKey(_messages)) await _importMessages();
     return PiecesImportReport(
@@ -275,6 +281,48 @@ class PiecesImporter {
       }
       return rows;
     });
+  }
+
+  Future<void> _linkEpisodeSources() async {
+    final episodeIds = await _nativeIds(_summaries);
+    if (episodeIds.isEmpty) return;
+    await database.transaction(() async {
+      for (final summary in reader.documents(_summaries, onInvalid: (_) {})) {
+        final episodeId = episodeIds[summary.id];
+        if (episodeId == null) continue;
+        for (final relation in _episodeSourceRelations) {
+          await _link(episodeId, relation, _related(summary.body, relation));
+        }
+      }
+    });
+  }
+
+  Future<void> _link(
+    int episodeId,
+    String collection,
+    List<String> externalIds,
+  ) async {
+    for (var start = 0; start < externalIds.length; start += _linkChunkSize) {
+      final chunk = externalIds.sublist(
+        start,
+        min(start + _linkChunkSize, externalIds.length),
+      );
+      await database.customInsert(
+        'INSERT OR IGNORE INTO imported_document_links '
+        '(native_table, native_id, document_id) '
+        'SELECT ?, ?, id FROM imported_documents '
+        'WHERE source = ? AND collection = ? '
+        'AND external_id IN (${List.filled(chunk.length, '?').join(', ')})',
+        variables: [
+          Variable.withString(_episodesTable),
+          Variable.withInt(episodeId),
+          Variable.withString(piecesImportSource),
+          Variable.withString(collection),
+          for (final id in chunk) Variable.withString(id),
+        ],
+        updates: {database.importedDocumentLinks},
+      );
+    }
   }
 
   Future<void> _importConversations() =>

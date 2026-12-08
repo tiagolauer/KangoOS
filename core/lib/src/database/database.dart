@@ -33,6 +33,7 @@ part 'database.g.dart';
     ConnectorToolPermissions,
     LocalPersonas,
     ImportedDocuments,
+    ImportedDocumentLinks,
   ],
 )
 class KangoosDatabase extends _$KangoosDatabase {
@@ -55,7 +56,7 @@ class KangoosDatabase extends _$KangoosDatabase {
   final File? databaseFile;
   final String? encryptionKey;
 
-  static const currentSchemaVersion = 23;
+  static const currentSchemaVersion = 24;
 
   @override
   int get schemaVersion => currentSchemaVersion;
@@ -71,6 +72,7 @@ class KangoosDatabase extends _$KangoosDatabase {
       await _createMemoryEpisodesFts();
       await _createActivitySummariesFts();
       await _createConversationMessagesFts();
+      await _createImportedDocumentErasure();
     },
     onUpgrade: (m, from, to) async {
       if (from < 2) {
@@ -210,8 +212,63 @@ class KangoosDatabase extends _$KangoosDatabase {
       if (from < 23 && !await _hasTable('imported_documents')) {
         await m.createTable(importedDocuments);
       }
+      if (from < 24) {
+        if (!await _hasTable('imported_document_links')) {
+          await m.createTable(importedDocumentLinks);
+        }
+        await _createImportedDocumentErasure();
+      }
     },
   );
+
+  static const _tablesFedByImports = [
+    'activities',
+    'memory_episodes',
+    'conversations',
+    'conversation_messages',
+  ];
+  static const _capturedContentColumns = [
+    'captured_text',
+    'captured_url',
+    'captured_clipboard',
+    'captured_screen_text',
+    'captured_audio_text',
+  ];
+
+  Future<void> _createImportedDocumentErasure() async {
+    await customStatement('''
+CREATE INDEX IF NOT EXISTS imported_documents_native
+ON imported_documents (native_table, native_id) WHERE native_id IS NOT NULL;
+''');
+    for (final table in _tablesFedByImports) {
+      if (!await _hasTable(table)) continue;
+      await customStatement('''
+CREATE TRIGGER IF NOT EXISTS imported_documents_${table}_ad AFTER DELETE ON $table BEGIN
+  UPDATE imported_documents SET body = '$erasedImportedDocumentBody', native_id = NULL
+  WHERE native_table = '$table' AND native_id = old.id;
+  UPDATE imported_documents SET body = '$erasedImportedDocumentBody'
+  WHERE id IN (
+    SELECT document_id FROM imported_document_links
+    WHERE native_table = '$table' AND native_id = old.id
+  );
+  DELETE FROM imported_document_links
+  WHERE native_table = '$table' AND native_id = old.id;
+END;
+''');
+    }
+    if (!await _hasTable('activities')) return;
+    final contentRemoved = _capturedContentColumns
+        .map((column) => '(old.$column IS NOT NULL AND new.$column IS NULL)')
+        .join(' OR ');
+    await customStatement('''
+CREATE TRIGGER IF NOT EXISTS imported_documents_activities_au
+AFTER UPDATE OF ${_capturedContentColumns.join(', ')} ON activities
+WHEN $contentRemoved BEGIN
+  UPDATE imported_documents SET body = '$erasedImportedDocumentBody'
+  WHERE native_table = 'activities' AND native_id = old.id;
+END;
+''');
+  }
 
   Future<void> _repairLegacySchema(Migrator migrator) async {
     if (!await _hasColumn('activities', 'captured_url')) {
@@ -1181,6 +1238,13 @@ END;
         )) {
           await (delete(activitySummaries)
             ..where((row) => row.id.isIn(ids))).go();
+        }
+        if (filter.coversEverything) {
+          await customUpdate(
+            'UPDATE imported_documents SET body = ? WHERE native_id IS NULL',
+            variables: [Variable.withString(erasedImportedDocumentBody)],
+            updates: {importedDocuments},
+          );
         }
         return MemoryDeletionResult(
           activities: targets.preview.activities,

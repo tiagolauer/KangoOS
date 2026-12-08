@@ -58,6 +58,11 @@ void main() {
       (database.select(database.importedDocuments)
         ..where((row) => row.collection.equals(collection))).get();
 
+  Future<Set<String>> erasedIds(String collection) async => {
+    for (final row in await archived(collection))
+      if (row.body == erasedImportedDocumentBody) row.externalId,
+  };
+
   Future<Map<String, Object?>> archivedBody(String collection) async =>
       jsonDecode((await archived(collection)).single.body)
           as Map<String, Object?>;
@@ -248,6 +253,110 @@ void main() {
 
     expect(totals['workstreamEvents'], 4);
     expect(totals['tags'], 3);
+  });
+
+  test('deleting an imported activity erases its archived document', () async {
+    await import();
+
+    await database.deleteActivity((await activityFor('e1')).id);
+
+    final events = await archived('workstreamEvents');
+    final erased = events.singleWhere((row) => row.externalId == 'e1');
+    final kept = events.singleWhere((row) => row.externalId == 'e2');
+    expect(erased.body, erasedImportedDocumentBody);
+    expect(erased.nativeId, isNull);
+    expect(kept.body, isNot(erasedImportedDocumentBody));
+    expect(kept.nativeId, isNotNull);
+  });
+
+  test('a deleted item does not come back on the next import', () async {
+    await import();
+    await database.deleteActivity((await activityFor('e1')).id);
+
+    final second = await import();
+
+    expect(second.activities, 0);
+    expect(await database.allActivities(), hasLength(2));
+    expect(await erasedIds('workstreamEvents'), {'e1'});
+  });
+
+  test('deleting an episode erases the documents holding its text', () async {
+    await import();
+
+    await SqliteEpisodeRepository(database).delete((await episodeFor('w1')).id);
+
+    expect(await erasedIds('workstreamSummaries'), {'w1'});
+    expect(await erasedIds('annotations'), {'a1', 'a2'});
+    expect(await erasedIds('signals'), {'g1', 'g2', 'g3'});
+    expect(await erasedIds('tags'), isEmpty);
+    expect(await erasedIds('workstreamEvents'), isEmpty);
+    expect(await database.select(database.importedDocumentLinks).get(), [
+      isA<ImportedDocumentLink>().having(
+        (link) => link.nativeId,
+        'nativeId',
+        (await episodeFor('w2')).id,
+      ),
+    ]);
+  });
+
+  test('links made by an earlier import are not duplicated', () async {
+    await import();
+    final links = await database.select(database.importedDocumentLinks).get();
+
+    await import();
+
+    expect(links, hasLength(6));
+    expect(
+      await database.select(database.importedDocumentLinks).get(),
+      hasLength(6),
+    );
+  });
+
+  test('removing one kind of content erases the archived document', () async {
+    await import();
+
+    await database.deleteMemory(
+      const MemoryDeletionFilter(modalities: {MemoryModality.clipboard}),
+    );
+
+    expect((await activityFor('e2')).capturedClipboard, isNull);
+    expect(await erasedIds('workstreamEvents'), {'e2'});
+  });
+
+  test('deleting a conversation erases its archived documents', () async {
+    await import();
+    final conversation =
+        await database.select(database.conversations).getSingle();
+
+    await database.deleteConversation(conversation.id);
+
+    expect(await erasedIds('conversations'), {'c1'});
+    expect(await erasedIds('conversationMessages'), {'m1', 'm2'});
+  });
+
+  test('clearing memory erases the archive and spares conversations', () async {
+    await import();
+
+    await database.deleteMemory(const MemoryDeletionFilter());
+
+    expect(await erasedIds('workstreamEvents'), {'e1', 'e2', 'e3', 'e4'});
+    expect(await erasedIds('workstreamSummaries'), {'w1', 'w2'});
+    expect(await erasedIds('tags'), {'t1', 't2'});
+    expect(await erasedIds('conversations'), isEmpty);
+    expect(await erasedIds('conversationMessages'), {'m3', 'm4'});
+    expect(await database.select(database.conversations).get(), hasLength(1));
+  });
+
+  test('retention leaves the archive untouched', () async {
+    await import();
+
+    await database.deleteMemory(
+      MemoryDeletionFilter(end: DateTime(2100), preserveImported: true),
+    );
+
+    expect(await database.allActivities(), hasLength(3));
+    expect(await erasedIds('workstreamEvents'), isEmpty);
+    expect(await erasedIds('tags'), isEmpty);
   });
 }
 
