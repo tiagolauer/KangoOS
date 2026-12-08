@@ -94,7 +94,7 @@ KangoOS stores the code you keep re-writing, remembers what you were working on,
 | Platform | Status | Notes |
 |---|---|---|
 | **Windows** | ✅ Supported | The only platform built, run and verified end to end. The CI `windows-installer` job produces the released binary. |
-| **Linux** | ⚠️ Experimental | Compiled separately in CI, but native capture is not runtime-verified. Requires `libayatana-appindicator3-dev`, `libssl-dev` and libsecret at build time, plus an X11 (or XWayland) session for activity capture. |
+| **Linux** | ⚠️ Experimental | Compiled separately in CI, but native capture is not runtime-verified. Requires `libx11-dev`, `libxi-dev`, `libssl-dev` and libsecret at build time, plus an X11 (or XWayland) session for activity capture. |
 | **macOS** | ⚠️ Experimental | Compiled separately in CI, but native capture is not runtime-verified. Requires granting Accessibility permission so window titles can be read. |
 
 Treat anything other than Windows as build-it-yourself until a later release.

@@ -7,6 +7,9 @@
   Localizations are generated into `app/lib/l10n` now that the synthetic
   `flutter_gen` package is gone. The app stays on `package:flutter/material.dart`
   until its markdown and highlight dependencies move to `material_ui`.
+- `tray_manager` moved from 0.5.3 to 0.9.2. The tray icon no longer links
+  libayatana on Linux, so the build flag that kept it compiling on Ubuntu 26.04
+  is gone. The macOS deployment target is now 10.15.
 
 ## 1.3.0
 

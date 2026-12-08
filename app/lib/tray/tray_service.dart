@@ -4,25 +4,28 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
-import 'package:tray_manager/tray_manager.dart';
 import 'package:window_manager/window_manager.dart';
 
 import '../capture/capture_settings_repository.dart';
 import '../runtime/runtime_service.dart';
+import 'native_tray_icon.dart';
 
-class TrayService with TrayListener, WindowListener implements RuntimeService {
+class TrayService with WindowListener implements RuntimeService {
   TrayService({
     required this.captureSettingsRepository,
     this.onSaveClipboardAsSnippet,
     this.onQuit,
+    this.createTrayIcon = NativeTrayIcon.create,
   });
 
   final CaptureSettingsRepository captureSettingsRepository;
 
   final Future<int?> Function()? onSaveClipboardAsSnippet;
   final Future<void> Function()? onQuit;
+  final AppTrayIconFactory createTrayIcon;
   final _panelVisible = ValueNotifier(false);
 
+  AppTrayIcon? _trayIcon;
   Rect? _mainWindowBounds;
   var _mainWindowWasMaximized = false;
   var _showingPanel = false;
@@ -31,6 +34,8 @@ class TrayService with TrayListener, WindowListener implements RuntimeService {
   static const _panelSize = Size(380, 560);
   static const _panelMargin = Offset(12, 12);
   static const _windowChannel = MethodChannel('kangoos/window');
+  static const _trayIconAsset = 'assets/tray_icon.ico';
+  static const _trayTooltip = 'KangoOS';
 
   static bool get isSupported => Platform.isWindows;
   ValueListenable<bool> get panelVisible => _panelVisible;
@@ -44,9 +49,12 @@ class TrayService with TrayListener, WindowListener implements RuntimeService {
     await _windowChannel.invokeMethod<void>('setCloseToTray', true);
     windowManager.addListener(this);
 
-    trayManager.addListener(this);
-    await trayManager.setIcon('assets/tray_icon.ico');
-    await trayManager.setToolTip('KangoOS');
+    _trayIcon ??= createTrayIcon(
+      iconAsset: _trayIconAsset,
+      tooltip: _trayTooltip,
+      onClick: () => unawaited(showMainWindow()),
+      onRightClick: () => unawaited(showTrayPanel()),
+    );
   }
 
   @override
@@ -55,7 +63,8 @@ class TrayService with TrayListener, WindowListener implements RuntimeService {
   void dispose() {
     if (!isSupported) return;
     windowManager.removeListener(this);
-    trayManager.removeListener(this);
+    _trayIcon?.dispose();
+    _trayIcon = null;
     _panelVisible.dispose();
   }
 
@@ -153,12 +162,6 @@ class TrayService with TrayListener, WindowListener implements RuntimeService {
     await windowManager.setPreventClose(false);
     await windowManager.destroy();
   }
-
-  @override
-  void onTrayIconMouseDown() => unawaited(showMainWindow());
-
-  @override
-  void onTrayIconRightMouseDown() => unawaited(showTrayPanel());
 
   @override
   void onWindowClose() => unawaited(_hideOnClose());
