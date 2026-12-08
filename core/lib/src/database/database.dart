@@ -7,12 +7,14 @@ import 'package:sqlite3/sqlite3.dart' show Database, sqlite3;
 
 import '../connectors/agent_connector.dart';
 import '../llm/llm_provider.dart';
+import '../memory/imported_memory.dart';
 import '../memory/memory_deletion.dart';
 import 'tables/activities_table.dart';
 import 'tables/agent_context_tables.dart';
 import 'tables/activity_summaries_table.dart';
 import 'tables/conversations_table.dart';
 import 'tables/deleted_snippets_table.dart';
+import 'tables/imported_documents_table.dart';
 import 'tables/memory_episodes_table.dart';
 import 'tables/snippets_table.dart';
 
@@ -30,6 +32,8 @@ part 'database.g.dart';
     ConnectorSources,
     ConnectorToolPermissions,
     LocalPersonas,
+    ImportedDocuments,
+    ImportedDocumentLinks,
   ],
 )
 class KangoosDatabase extends _$KangoosDatabase {
@@ -52,7 +56,7 @@ class KangoosDatabase extends _$KangoosDatabase {
   final File? databaseFile;
   final String? encryptionKey;
 
-  static const currentSchemaVersion = 22;
+  static const currentSchemaVersion = 24;
 
   @override
   int get schemaVersion => currentSchemaVersion;
@@ -68,6 +72,7 @@ class KangoosDatabase extends _$KangoosDatabase {
       await _createMemoryEpisodesFts();
       await _createActivitySummariesFts();
       await _createConversationMessagesFts();
+      await _createImportedDocumentErasure();
     },
     onUpgrade: (m, from, to) async {
       if (from < 2) {
@@ -204,8 +209,66 @@ class KangoosDatabase extends _$KangoosDatabase {
           await m.createTable(localPersonas);
         }
       }
+      if (from < 23 && !await _hasTable('imported_documents')) {
+        await m.createTable(importedDocuments);
+      }
+      if (from < 24) {
+        if (!await _hasTable('imported_document_links')) {
+          await m.createTable(importedDocumentLinks);
+        }
+        await _createImportedDocumentErasure();
+      }
     },
   );
+
+  static const _tablesFedByImports = [
+    'activities',
+    'memory_episodes',
+    'conversations',
+    'conversation_messages',
+  ];
+  static const _capturedContentColumns = [
+    'captured_text',
+    'captured_url',
+    'captured_clipboard',
+    'captured_screen_text',
+    'captured_audio_text',
+  ];
+
+  Future<void> _createImportedDocumentErasure() async {
+    await customStatement('''
+CREATE INDEX IF NOT EXISTS imported_documents_native
+ON imported_documents (native_table, native_id) WHERE native_id IS NOT NULL;
+''');
+    for (final table in _tablesFedByImports) {
+      if (!await _hasTable(table)) continue;
+      await customStatement('''
+CREATE TRIGGER IF NOT EXISTS imported_documents_${table}_ad AFTER DELETE ON $table BEGIN
+  UPDATE imported_documents SET body = '$erasedImportedDocumentBody', native_id = NULL
+  WHERE native_table = '$table' AND native_id = old.id;
+  UPDATE imported_documents SET body = '$erasedImportedDocumentBody'
+  WHERE id IN (
+    SELECT document_id FROM imported_document_links
+    WHERE native_table = '$table' AND native_id = old.id
+  );
+  DELETE FROM imported_document_links
+  WHERE native_table = '$table' AND native_id = old.id;
+END;
+''');
+    }
+    if (!await _hasTable('activities')) return;
+    final contentRemoved = _capturedContentColumns
+        .map((column) => '(old.$column IS NOT NULL AND new.$column IS NULL)')
+        .join(' OR ');
+    await customStatement('''
+CREATE TRIGGER IF NOT EXISTS imported_documents_activities_au
+AFTER UPDATE OF ${_capturedContentColumns.join(', ')} ON activities
+WHEN $contentRemoved BEGIN
+  UPDATE imported_documents SET body = '$erasedImportedDocumentBody'
+  WHERE native_table = 'activities' AND native_id = old.id;
+END;
+''');
+  }
 
   Future<void> _repairLegacySchema(Migrator migrator) async {
     if (!await _hasColumn('activities', 'captured_url')) {
@@ -1176,6 +1239,13 @@ END;
           await (delete(activitySummaries)
             ..where((row) => row.id.isIn(ids))).go();
         }
+        if (filter.coversEverything) {
+          await customUpdate(
+            'UPDATE imported_documents SET body = ? WHERE native_id IS NULL',
+            variables: [Variable.withString(erasedImportedDocumentBody)],
+            updates: {importedDocuments},
+          );
+        }
         return MemoryDeletionResult(
           activities: targets.preview.activities,
           episodes: targets.preview.episodes,
@@ -1210,6 +1280,10 @@ END;
     final matchingEpisodes =
         deletesEpisodes
             ? (await episodeQuery.get()).where((episode) {
+              if (filter.preserveImported &&
+                  isImportedEpisodeKey(episode.sourceKey)) {
+                return false;
+              }
               if (episode.sourceActivityIds.any(candidateIds.contains)) {
                 return true;
               }
@@ -1293,6 +1367,10 @@ END;
   ) async {
     final sql = StringBuffer('SELECT * FROM activities WHERE 1 = 1');
     final variables = <Variable>[];
+    if (filter.preserveImported) {
+      sql.write(' AND (source_id IS NULL OR source_id NOT LIKE ?)');
+      variables.add(Variable.withString('$piecesActivitySourcePrefix%'));
+    }
     if (filter.start != null) {
       sql.write(' AND captured_at >= ?');
       variables.add(Variable.withDateTime(filter.start!));
@@ -1449,6 +1527,8 @@ END;
     );
   }
 
+  static const _backupPagesPerStep = 16384;
+
   static Future<File> createEncryptedBackup(
     File source,
     File destination,
@@ -1474,7 +1554,9 @@ END;
     final sourceDatabase = _openCipherDatabase(source, encryptionKey);
     final destinationDatabase = _openCipherDatabase(writing, encryptionKey);
     try {
-      await sourceDatabase.backup(destinationDatabase).drain<void>();
+      await sourceDatabase
+          .backup(destinationDatabase, nPage: _backupPagesPerStep)
+          .drain<void>();
       _verifyIntegrity(destinationDatabase);
     } finally {
       destinationDatabase.dispose();

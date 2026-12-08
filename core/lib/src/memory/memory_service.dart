@@ -165,7 +165,7 @@ class MemoryService {
   Future<MemoryClearResult> clear() => delete(const MemoryDeletionFilter());
 
   Future<MemoryClearResult> purgeOlderThan(DateTime cutoff) async =>
-      delete(MemoryDeletionFilter(end: cutoff));
+      delete(MemoryDeletionFilter(end: cutoff, preserveImported: true));
 
   Future<File> createBackup(File destination) =>
       database.createBackup(destination);

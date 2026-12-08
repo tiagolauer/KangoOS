@@ -7,6 +7,7 @@ export 'src/database/tables/agent_context_tables.dart';
 export 'src/database/tables/activity_summaries_table.dart';
 export 'src/database/tables/conversations_table.dart';
 export 'src/database/tables/deleted_snippets_table.dart';
+export 'src/database/tables/imported_documents_table.dart';
 export 'src/database/tables/memory_episodes_table.dart';
 export 'src/database/tables/snippets_table.dart';
 export 'src/infrastructure/sqlite/sqlite_activity_repository.dart';

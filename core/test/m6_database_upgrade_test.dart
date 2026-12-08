@@ -39,7 +39,7 @@ void main() {
         ),
       );
       expect(source.id, 'web-docs');
-      expect(KangoosDatabase.currentSchemaVersion, 22);
+      expect(KangoosDatabase.currentSchemaVersion, 24);
     },
   );
 }

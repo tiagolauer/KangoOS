@@ -22,6 +22,7 @@ class MemoryDeletionFilter {
     this.applications = const {},
     this.modalities = const {},
     this.memoryTypes = defaultDeletableMemoryTypes,
+    this.preserveImported = false,
   });
 
   final DateTime? start;
@@ -30,6 +31,16 @@ class MemoryDeletionFilter {
   final Set<String> applications;
   final Set<MemoryModality> modalities;
   final Set<MemoryType> memoryTypes;
+  final bool preserveImported;
+
+  bool get coversEverything =>
+      start == null &&
+      end == null &&
+      activityIds.isEmpty &&
+      applications.isEmpty &&
+      modalities.isEmpty &&
+      !preserveImported &&
+      memoryTypes.contains(MemoryType.activity);
 
   void validate() {
     if (start != null && end != null && !start!.isBefore(end!)) {

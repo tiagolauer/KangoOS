@@ -32,7 +32,17 @@ Future<void> main(List<String> arguments) async {
     semanticSearch: semanticSearch,
   );
 
-  final code = await runKangoCli(arguments, snippets: snippetService);
+  final code = await runKangoCli(
+    arguments,
+    snippets: snippetService,
+    importPieces:
+        (archive, options, onProgress) => importPiecesArchive(
+          database,
+          archive,
+          options: options,
+          onProgress: onProgress,
+        ),
+  );
   await database.close();
   exit(code);
 }

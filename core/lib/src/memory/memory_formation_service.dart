@@ -4,6 +4,7 @@ import '../embedding/embedding_provider.dart';
 import 'activity_repository.dart';
 import 'episode_builder.dart';
 import 'episode_repository.dart';
+import 'imported_memory.dart';
 import 'memory_enricher.dart';
 import 'observation.dart';
 
@@ -57,10 +58,10 @@ class MemoryFormationService {
     MemoryEpisodeEnricher? enricher,
   }) async {
     final observations =
-        (await activities.between(
-          start,
-          end,
-        )).map(Observation.fromActivity).toList();
+        (await activities.between(start, end))
+            .where((activity) => !isImportedActivitySource(activity.sourceId))
+            .map(Observation.fromActivity)
+            .toList();
     var created = 0;
     var updated = 0;
     var enriched = 0;

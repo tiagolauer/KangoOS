@@ -4,8 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_gen/gen_l10n/app_localizations.dart';
 import 'package:kangoos_core/kangoos_core.dart';
 import 'package:kangoos_core/kangoos_core_storage.dart';
-import 'package:path/path.dart' as p;
-import 'package:path_provider/path_provider.dart';
 
 import 'capture/activity_summary_service.dart';
 import 'capture/audio_capture_service.dart';
@@ -16,9 +14,10 @@ import 'capture/whisper_model_repository.dart';
 import 'capture/window_capture_service.dart';
 import 'connectors/connector_credentials.dart';
 import 'connectors/connector_runtime.dart';
-import 'database_encryption.dart';
+import 'desktop_database.dart';
 import 'embedding/settings_embedding_provider.dart';
 import 'home/app_shell.dart';
+import 'import/pieces_import_command.dart';
 import 'memory/memory_compaction_service.dart';
 import 'memory/memory_formation_backfill_service.dart';
 import 'quick_capture_service.dart';
@@ -28,8 +27,11 @@ import 'theme/kangoos_theme.dart';
 import 'tray/tray_panel.dart';
 import 'tray/tray_service.dart';
 
-Future<void> main() async {
+Future<void> main(List<String> arguments) async {
   WidgetsFlutterBinding.ensureInitialized();
+  if (isPiecesImportInvocation(arguments)) {
+    exit(await runPiecesImportCommand(arguments));
+  }
   try {
     await _startKangoos();
   } catch (error, stackTrace) {
@@ -39,32 +41,15 @@ Future<void> main() async {
 }
 
 Future<void> _startKangoos() async {
-  final supportDir = await getApplicationSupportDirectory();
-  final environmentKey = databaseEncryptionKeyFromEnvironment(
-    Platform.environment,
-  );
-  final encryptionKey =
-      environmentKey ?? await DatabaseEncryptionKeyProvider().getOrCreateKey();
-  final databaseFile = File(
-    Platform.environment[databasePathEnvironmentKey] ??
-        p.join(supportDir.path, 'kangoos.db'),
-  );
+  final desktopDatabase = await DesktopDatabase.resolve();
 
   final KangoosDatabase database;
   try {
-    KangoosDatabase.applyPendingRestore(databaseFile, encryptionKey);
-    KangoosDatabase.removePlaintextBackups(databaseFile);
-    if (KangoosDatabase.isPlaintextDatabase(databaseFile)) {
-      KangoosDatabase.encryptPlaintextDatabase(databaseFile, encryptionKey);
-    }
-    await KangoosDatabase.backupBeforeMigration(databaseFile, encryptionKey);
-    database = KangoosDatabase.native(
-      databaseFile,
-      encryptionKey: encryptionKey,
-    );
-    await database.allSnippets();
+    database = await desktopDatabase.open();
   } catch (e) {
-    runApp(DatabaseErrorApp(error: e, databasePath: databaseFile.path));
+    runApp(
+      DatabaseErrorApp(error: e, databasePath: desktopDatabase.file.path),
+    );
     return;
   }
 
