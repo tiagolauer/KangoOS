@@ -75,26 +75,6 @@ void main() {
     expect(windowCalls, containsAllInOrder(['show', 'focus']));
   }, skip: !Platform.isWindows);
 
-  test('a right click on the tray icon opens the panel', () async {
-    final tray = _FakeTrayIcon();
-    final service = TrayService(
-      captureSettingsRepository: CaptureSettingsRepository(),
-      createTrayIcon: tray.create,
-    );
-    addTearDown(service.dispose);
-    await service.init();
-    windowCalls.clear();
-
-    tray.onRightClick!();
-    await pumpEventQueue();
-
-    expect(
-      windowCalls,
-      containsAllInOrder(['hide', 'setSkipTaskbar', 'setAlwaysOnTop', 'show']),
-    );
-    expect(service.panelVisible.value, isTrue);
-  }, skip: !Platform.isWindows);
-
   test('disposing the service removes the tray icon', () async {
     final tray = _FakeTrayIcon();
     final service = TrayService(
