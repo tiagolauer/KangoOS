@@ -5321,6 +5321,524 @@ class LocalPersonasCompanion extends UpdateCompanion<LocalPersona> {
   }
 }
 
+class $ImportedDocumentsTable extends ImportedDocuments
+    with TableInfo<$ImportedDocumentsTable, ImportedDocument> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ImportedDocumentsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _sourceMeta = const VerificationMeta('source');
+  @override
+  late final GeneratedColumn<String> source = GeneratedColumn<String>(
+    'source',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _collectionMeta = const VerificationMeta(
+    'collection',
+  );
+  @override
+  late final GeneratedColumn<String> collection = GeneratedColumn<String>(
+    'collection',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _externalIdMeta = const VerificationMeta(
+    'externalId',
+  );
+  @override
+  late final GeneratedColumn<String> externalId = GeneratedColumn<String>(
+    'external_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _bodyMeta = const VerificationMeta('body');
+  @override
+  late final GeneratedColumn<String> body = GeneratedColumn<String>(
+    'body',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _nativeTableMeta = const VerificationMeta(
+    'nativeTable',
+  );
+  @override
+  late final GeneratedColumn<String> nativeTable = GeneratedColumn<String>(
+    'native_table',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _nativeIdMeta = const VerificationMeta(
+    'nativeId',
+  );
+  @override
+  late final GeneratedColumn<int> nativeId = GeneratedColumn<int>(
+    'native_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _importedAtMeta = const VerificationMeta(
+    'importedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> importedAt = GeneratedColumn<DateTime>(
+    'imported_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    source,
+    collection,
+    externalId,
+    body,
+    nativeTable,
+    nativeId,
+    importedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'imported_documents';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<ImportedDocument> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('source')) {
+      context.handle(
+        _sourceMeta,
+        source.isAcceptableOrUnknown(data['source']!, _sourceMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_sourceMeta);
+    }
+    if (data.containsKey('collection')) {
+      context.handle(
+        _collectionMeta,
+        collection.isAcceptableOrUnknown(data['collection']!, _collectionMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_collectionMeta);
+    }
+    if (data.containsKey('external_id')) {
+      context.handle(
+        _externalIdMeta,
+        externalId.isAcceptableOrUnknown(data['external_id']!, _externalIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_externalIdMeta);
+    }
+    if (data.containsKey('body')) {
+      context.handle(
+        _bodyMeta,
+        body.isAcceptableOrUnknown(data['body']!, _bodyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_bodyMeta);
+    }
+    if (data.containsKey('native_table')) {
+      context.handle(
+        _nativeTableMeta,
+        nativeTable.isAcceptableOrUnknown(
+          data['native_table']!,
+          _nativeTableMeta,
+        ),
+      );
+    }
+    if (data.containsKey('native_id')) {
+      context.handle(
+        _nativeIdMeta,
+        nativeId.isAcceptableOrUnknown(data['native_id']!, _nativeIdMeta),
+      );
+    }
+    if (data.containsKey('imported_at')) {
+      context.handle(
+        _importedAtMeta,
+        importedAt.isAcceptableOrUnknown(data['imported_at']!, _importedAtMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  List<Set<GeneratedColumn>> get uniqueKeys => [
+    {source, collection, externalId},
+  ];
+  @override
+  ImportedDocument map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ImportedDocument(
+      id:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.int,
+            data['${effectivePrefix}id'],
+          )!,
+      source:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.string,
+            data['${effectivePrefix}source'],
+          )!,
+      collection:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.string,
+            data['${effectivePrefix}collection'],
+          )!,
+      externalId:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.string,
+            data['${effectivePrefix}external_id'],
+          )!,
+      body:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.string,
+            data['${effectivePrefix}body'],
+          )!,
+      nativeTable: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}native_table'],
+      ),
+      nativeId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}native_id'],
+      ),
+      importedAt:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.dateTime,
+            data['${effectivePrefix}imported_at'],
+          )!,
+    );
+  }
+
+  @override
+  $ImportedDocumentsTable createAlias(String alias) {
+    return $ImportedDocumentsTable(attachedDatabase, alias);
+  }
+}
+
+class ImportedDocument extends DataClass
+    implements Insertable<ImportedDocument> {
+  final int id;
+  final String source;
+  final String collection;
+  final String externalId;
+  final String body;
+  final String? nativeTable;
+  final int? nativeId;
+  final DateTime importedAt;
+  const ImportedDocument({
+    required this.id,
+    required this.source,
+    required this.collection,
+    required this.externalId,
+    required this.body,
+    this.nativeTable,
+    this.nativeId,
+    required this.importedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['source'] = Variable<String>(source);
+    map['collection'] = Variable<String>(collection);
+    map['external_id'] = Variable<String>(externalId);
+    map['body'] = Variable<String>(body);
+    if (!nullToAbsent || nativeTable != null) {
+      map['native_table'] = Variable<String>(nativeTable);
+    }
+    if (!nullToAbsent || nativeId != null) {
+      map['native_id'] = Variable<int>(nativeId);
+    }
+    map['imported_at'] = Variable<DateTime>(importedAt);
+    return map;
+  }
+
+  ImportedDocumentsCompanion toCompanion(bool nullToAbsent) {
+    return ImportedDocumentsCompanion(
+      id: Value(id),
+      source: Value(source),
+      collection: Value(collection),
+      externalId: Value(externalId),
+      body: Value(body),
+      nativeTable:
+          nativeTable == null && nullToAbsent
+              ? const Value.absent()
+              : Value(nativeTable),
+      nativeId:
+          nativeId == null && nullToAbsent
+              ? const Value.absent()
+              : Value(nativeId),
+      importedAt: Value(importedAt),
+    );
+  }
+
+  factory ImportedDocument.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ImportedDocument(
+      id: serializer.fromJson<int>(json['id']),
+      source: serializer.fromJson<String>(json['source']),
+      collection: serializer.fromJson<String>(json['collection']),
+      externalId: serializer.fromJson<String>(json['externalId']),
+      body: serializer.fromJson<String>(json['body']),
+      nativeTable: serializer.fromJson<String?>(json['nativeTable']),
+      nativeId: serializer.fromJson<int?>(json['nativeId']),
+      importedAt: serializer.fromJson<DateTime>(json['importedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'source': serializer.toJson<String>(source),
+      'collection': serializer.toJson<String>(collection),
+      'externalId': serializer.toJson<String>(externalId),
+      'body': serializer.toJson<String>(body),
+      'nativeTable': serializer.toJson<String?>(nativeTable),
+      'nativeId': serializer.toJson<int?>(nativeId),
+      'importedAt': serializer.toJson<DateTime>(importedAt),
+    };
+  }
+
+  ImportedDocument copyWith({
+    int? id,
+    String? source,
+    String? collection,
+    String? externalId,
+    String? body,
+    Value<String?> nativeTable = const Value.absent(),
+    Value<int?> nativeId = const Value.absent(),
+    DateTime? importedAt,
+  }) => ImportedDocument(
+    id: id ?? this.id,
+    source: source ?? this.source,
+    collection: collection ?? this.collection,
+    externalId: externalId ?? this.externalId,
+    body: body ?? this.body,
+    nativeTable: nativeTable.present ? nativeTable.value : this.nativeTable,
+    nativeId: nativeId.present ? nativeId.value : this.nativeId,
+    importedAt: importedAt ?? this.importedAt,
+  );
+  ImportedDocument copyWithCompanion(ImportedDocumentsCompanion data) {
+    return ImportedDocument(
+      id: data.id.present ? data.id.value : this.id,
+      source: data.source.present ? data.source.value : this.source,
+      collection:
+          data.collection.present ? data.collection.value : this.collection,
+      externalId:
+          data.externalId.present ? data.externalId.value : this.externalId,
+      body: data.body.present ? data.body.value : this.body,
+      nativeTable:
+          data.nativeTable.present ? data.nativeTable.value : this.nativeTable,
+      nativeId: data.nativeId.present ? data.nativeId.value : this.nativeId,
+      importedAt:
+          data.importedAt.present ? data.importedAt.value : this.importedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ImportedDocument(')
+          ..write('id: $id, ')
+          ..write('source: $source, ')
+          ..write('collection: $collection, ')
+          ..write('externalId: $externalId, ')
+          ..write('body: $body, ')
+          ..write('nativeTable: $nativeTable, ')
+          ..write('nativeId: $nativeId, ')
+          ..write('importedAt: $importedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    source,
+    collection,
+    externalId,
+    body,
+    nativeTable,
+    nativeId,
+    importedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ImportedDocument &&
+          other.id == this.id &&
+          other.source == this.source &&
+          other.collection == this.collection &&
+          other.externalId == this.externalId &&
+          other.body == this.body &&
+          other.nativeTable == this.nativeTable &&
+          other.nativeId == this.nativeId &&
+          other.importedAt == this.importedAt);
+}
+
+class ImportedDocumentsCompanion extends UpdateCompanion<ImportedDocument> {
+  final Value<int> id;
+  final Value<String> source;
+  final Value<String> collection;
+  final Value<String> externalId;
+  final Value<String> body;
+  final Value<String?> nativeTable;
+  final Value<int?> nativeId;
+  final Value<DateTime> importedAt;
+  const ImportedDocumentsCompanion({
+    this.id = const Value.absent(),
+    this.source = const Value.absent(),
+    this.collection = const Value.absent(),
+    this.externalId = const Value.absent(),
+    this.body = const Value.absent(),
+    this.nativeTable = const Value.absent(),
+    this.nativeId = const Value.absent(),
+    this.importedAt = const Value.absent(),
+  });
+  ImportedDocumentsCompanion.insert({
+    this.id = const Value.absent(),
+    required String source,
+    required String collection,
+    required String externalId,
+    required String body,
+    this.nativeTable = const Value.absent(),
+    this.nativeId = const Value.absent(),
+    this.importedAt = const Value.absent(),
+  }) : source = Value(source),
+       collection = Value(collection),
+       externalId = Value(externalId),
+       body = Value(body);
+  static Insertable<ImportedDocument> custom({
+    Expression<int>? id,
+    Expression<String>? source,
+    Expression<String>? collection,
+    Expression<String>? externalId,
+    Expression<String>? body,
+    Expression<String>? nativeTable,
+    Expression<int>? nativeId,
+    Expression<DateTime>? importedAt,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (source != null) 'source': source,
+      if (collection != null) 'collection': collection,
+      if (externalId != null) 'external_id': externalId,
+      if (body != null) 'body': body,
+      if (nativeTable != null) 'native_table': nativeTable,
+      if (nativeId != null) 'native_id': nativeId,
+      if (importedAt != null) 'imported_at': importedAt,
+    });
+  }
+
+  ImportedDocumentsCompanion copyWith({
+    Value<int>? id,
+    Value<String>? source,
+    Value<String>? collection,
+    Value<String>? externalId,
+    Value<String>? body,
+    Value<String?>? nativeTable,
+    Value<int?>? nativeId,
+    Value<DateTime>? importedAt,
+  }) {
+    return ImportedDocumentsCompanion(
+      id: id ?? this.id,
+      source: source ?? this.source,
+      collection: collection ?? this.collection,
+      externalId: externalId ?? this.externalId,
+      body: body ?? this.body,
+      nativeTable: nativeTable ?? this.nativeTable,
+      nativeId: nativeId ?? this.nativeId,
+      importedAt: importedAt ?? this.importedAt,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (source.present) {
+      map['source'] = Variable<String>(source.value);
+    }
+    if (collection.present) {
+      map['collection'] = Variable<String>(collection.value);
+    }
+    if (externalId.present) {
+      map['external_id'] = Variable<String>(externalId.value);
+    }
+    if (body.present) {
+      map['body'] = Variable<String>(body.value);
+    }
+    if (nativeTable.present) {
+      map['native_table'] = Variable<String>(nativeTable.value);
+    }
+    if (nativeId.present) {
+      map['native_id'] = Variable<int>(nativeId.value);
+    }
+    if (importedAt.present) {
+      map['imported_at'] = Variable<DateTime>(importedAt.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ImportedDocumentsCompanion(')
+          ..write('id: $id, ')
+          ..write('source: $source, ')
+          ..write('collection: $collection, ')
+          ..write('externalId: $externalId, ')
+          ..write('body: $body, ')
+          ..write('nativeTable: $nativeTable, ')
+          ..write('nativeId: $nativeId, ')
+          ..write('importedAt: $importedAt')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$KangoosDatabase extends GeneratedDatabase {
   _$KangoosDatabase(QueryExecutor e) : super(e);
   $KangoosDatabaseManager get managers => $KangoosDatabaseManager(this);
@@ -5341,6 +5859,8 @@ abstract class _$KangoosDatabase extends GeneratedDatabase {
   late final $ConnectorToolPermissionsTable connectorToolPermissions =
       $ConnectorToolPermissionsTable(this);
   late final $LocalPersonasTable localPersonas = $LocalPersonasTable(this);
+  late final $ImportedDocumentsTable importedDocuments =
+      $ImportedDocumentsTable(this);
   late final Index snippetsUpdatedAtIdx = Index(
     'snippets_updated_at_idx',
     'CREATE INDEX snippets_updated_at_idx ON snippets (updated_at)',
@@ -5388,6 +5908,7 @@ abstract class _$KangoosDatabase extends GeneratedDatabase {
     connectorSources,
     connectorToolPermissions,
     localPersonas,
+    importedDocuments,
     snippetsUpdatedAtIdx,
     activitiesCapturedAtIdx,
     activitySummariesPeriodEndIdx,
@@ -8206,6 +8727,291 @@ typedef $$LocalPersonasTableProcessedTableManager =
       LocalPersona,
       PrefetchHooks Function()
     >;
+typedef $$ImportedDocumentsTableCreateCompanionBuilder =
+    ImportedDocumentsCompanion Function({
+      Value<int> id,
+      required String source,
+      required String collection,
+      required String externalId,
+      required String body,
+      Value<String?> nativeTable,
+      Value<int?> nativeId,
+      Value<DateTime> importedAt,
+    });
+typedef $$ImportedDocumentsTableUpdateCompanionBuilder =
+    ImportedDocumentsCompanion Function({
+      Value<int> id,
+      Value<String> source,
+      Value<String> collection,
+      Value<String> externalId,
+      Value<String> body,
+      Value<String?> nativeTable,
+      Value<int?> nativeId,
+      Value<DateTime> importedAt,
+    });
+
+class $$ImportedDocumentsTableFilterComposer
+    extends Composer<_$KangoosDatabase, $ImportedDocumentsTable> {
+  $$ImportedDocumentsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get source => $composableBuilder(
+    column: $table.source,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get collection => $composableBuilder(
+    column: $table.collection,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get externalId => $composableBuilder(
+    column: $table.externalId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get body => $composableBuilder(
+    column: $table.body,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get nativeTable => $composableBuilder(
+    column: $table.nativeTable,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get nativeId => $composableBuilder(
+    column: $table.nativeId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get importedAt => $composableBuilder(
+    column: $table.importedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$ImportedDocumentsTableOrderingComposer
+    extends Composer<_$KangoosDatabase, $ImportedDocumentsTable> {
+  $$ImportedDocumentsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get source => $composableBuilder(
+    column: $table.source,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get collection => $composableBuilder(
+    column: $table.collection,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get externalId => $composableBuilder(
+    column: $table.externalId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get body => $composableBuilder(
+    column: $table.body,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get nativeTable => $composableBuilder(
+    column: $table.nativeTable,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get nativeId => $composableBuilder(
+    column: $table.nativeId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get importedAt => $composableBuilder(
+    column: $table.importedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$ImportedDocumentsTableAnnotationComposer
+    extends Composer<_$KangoosDatabase, $ImportedDocumentsTable> {
+  $$ImportedDocumentsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get source =>
+      $composableBuilder(column: $table.source, builder: (column) => column);
+
+  GeneratedColumn<String> get collection => $composableBuilder(
+    column: $table.collection,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get externalId => $composableBuilder(
+    column: $table.externalId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get body =>
+      $composableBuilder(column: $table.body, builder: (column) => column);
+
+  GeneratedColumn<String> get nativeTable => $composableBuilder(
+    column: $table.nativeTable,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get nativeId =>
+      $composableBuilder(column: $table.nativeId, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get importedAt => $composableBuilder(
+    column: $table.importedAt,
+    builder: (column) => column,
+  );
+}
+
+class $$ImportedDocumentsTableTableManager
+    extends
+        RootTableManager<
+          _$KangoosDatabase,
+          $ImportedDocumentsTable,
+          ImportedDocument,
+          $$ImportedDocumentsTableFilterComposer,
+          $$ImportedDocumentsTableOrderingComposer,
+          $$ImportedDocumentsTableAnnotationComposer,
+          $$ImportedDocumentsTableCreateCompanionBuilder,
+          $$ImportedDocumentsTableUpdateCompanionBuilder,
+          (
+            ImportedDocument,
+            BaseReferences<
+              _$KangoosDatabase,
+              $ImportedDocumentsTable,
+              ImportedDocument
+            >,
+          ),
+          ImportedDocument,
+          PrefetchHooks Function()
+        > {
+  $$ImportedDocumentsTableTableManager(
+    _$KangoosDatabase db,
+    $ImportedDocumentsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer:
+              () => $$ImportedDocumentsTableFilterComposer(
+                $db: db,
+                $table: table,
+              ),
+          createOrderingComposer:
+              () => $$ImportedDocumentsTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer:
+              () => $$ImportedDocumentsTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String> source = const Value.absent(),
+                Value<String> collection = const Value.absent(),
+                Value<String> externalId = const Value.absent(),
+                Value<String> body = const Value.absent(),
+                Value<String?> nativeTable = const Value.absent(),
+                Value<int?> nativeId = const Value.absent(),
+                Value<DateTime> importedAt = const Value.absent(),
+              }) => ImportedDocumentsCompanion(
+                id: id,
+                source: source,
+                collection: collection,
+                externalId: externalId,
+                body: body,
+                nativeTable: nativeTable,
+                nativeId: nativeId,
+                importedAt: importedAt,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required String source,
+                required String collection,
+                required String externalId,
+                required String body,
+                Value<String?> nativeTable = const Value.absent(),
+                Value<int?> nativeId = const Value.absent(),
+                Value<DateTime> importedAt = const Value.absent(),
+              }) => ImportedDocumentsCompanion.insert(
+                id: id,
+                source: source,
+                collection: collection,
+                externalId: externalId,
+                body: body,
+                nativeTable: nativeTable,
+                nativeId: nativeId,
+                importedAt: importedAt,
+              ),
+          withReferenceMapper:
+              (p0) =>
+                  p0
+                      .map(
+                        (e) => (
+                          e.readTable(table),
+                          BaseReferences(db, table, e),
+                        ),
+                      )
+                      .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$ImportedDocumentsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$KangoosDatabase,
+      $ImportedDocumentsTable,
+      ImportedDocument,
+      $$ImportedDocumentsTableFilterComposer,
+      $$ImportedDocumentsTableOrderingComposer,
+      $$ImportedDocumentsTableAnnotationComposer,
+      $$ImportedDocumentsTableCreateCompanionBuilder,
+      $$ImportedDocumentsTableUpdateCompanionBuilder,
+      (
+        ImportedDocument,
+        BaseReferences<
+          _$KangoosDatabase,
+          $ImportedDocumentsTable,
+          ImportedDocument
+        >,
+      ),
+      ImportedDocument,
+      PrefetchHooks Function()
+    >;
 
 class $KangoosDatabaseManager {
   final _$KangoosDatabase _db;
@@ -8233,4 +9039,6 @@ class $KangoosDatabaseManager {
       );
   $$LocalPersonasTableTableManager get localPersonas =>
       $$LocalPersonasTableTableManager(_db, _db.localPersonas);
+  $$ImportedDocumentsTableTableManager get importedDocuments =>
+      $$ImportedDocumentsTableTableManager(_db, _db.importedDocuments);
 }

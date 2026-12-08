@@ -7,12 +7,14 @@ import 'package:sqlite3/sqlite3.dart' show Database, sqlite3;
 
 import '../connectors/agent_connector.dart';
 import '../llm/llm_provider.dart';
+import '../memory/imported_memory.dart';
 import '../memory/memory_deletion.dart';
 import 'tables/activities_table.dart';
 import 'tables/agent_context_tables.dart';
 import 'tables/activity_summaries_table.dart';
 import 'tables/conversations_table.dart';
 import 'tables/deleted_snippets_table.dart';
+import 'tables/imported_documents_table.dart';
 import 'tables/memory_episodes_table.dart';
 import 'tables/snippets_table.dart';
 
@@ -30,6 +32,7 @@ part 'database.g.dart';
     ConnectorSources,
     ConnectorToolPermissions,
     LocalPersonas,
+    ImportedDocuments,
   ],
 )
 class KangoosDatabase extends _$KangoosDatabase {
@@ -52,7 +55,7 @@ class KangoosDatabase extends _$KangoosDatabase {
   final File? databaseFile;
   final String? encryptionKey;
 
-  static const currentSchemaVersion = 22;
+  static const currentSchemaVersion = 23;
 
   @override
   int get schemaVersion => currentSchemaVersion;
@@ -203,6 +206,9 @@ class KangoosDatabase extends _$KangoosDatabase {
         if (!await _hasTable('local_personas')) {
           await m.createTable(localPersonas);
         }
+      }
+      if (from < 23 && !await _hasTable('imported_documents')) {
+        await m.createTable(importedDocuments);
       }
     },
   );
@@ -1210,6 +1216,10 @@ END;
     final matchingEpisodes =
         deletesEpisodes
             ? (await episodeQuery.get()).where((episode) {
+              if (filter.preserveImported &&
+                  isImportedEpisodeKey(episode.sourceKey)) {
+                return false;
+              }
               if (episode.sourceActivityIds.any(candidateIds.contains)) {
                 return true;
               }
@@ -1293,6 +1303,10 @@ END;
   ) async {
     final sql = StringBuffer('SELECT * FROM activities WHERE 1 = 1');
     final variables = <Variable>[];
+    if (filter.preserveImported) {
+      sql.write(' AND (source_id IS NULL OR source_id NOT LIKE ?)');
+      variables.add(Variable.withString('$piecesActivitySourcePrefix%'));
+    }
     if (filter.start != null) {
       sql.write(' AND captured_at >= ?');
       variables.add(Variable.withDateTime(filter.start!));

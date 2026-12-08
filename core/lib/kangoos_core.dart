@@ -32,12 +32,15 @@ export 'src/database/tables/conversations_table.dart'
     show ConversationMessageVector, ConversationSummary;
 export 'src/database/tables/snippets_table.dart' show SnippetVector;
 export 'src/embedding/embedding_provider.dart';
+export 'src/exchange/pieces/pieces_archive_reader.dart';
+export 'src/exchange/pieces/pieces_importer.dart';
 export 'src/exchange/snippet_exchange.dart';
 export 'src/embedding/providers/ollama_embedding_provider.dart';
 export 'src/embedding/providers/openai_embedding_provider.dart';
 export 'src/memory/activity_repository.dart';
 export 'src/memory/episode_builder.dart';
 export 'src/memory/episode_repository.dart';
+export 'src/memory/imported_memory.dart';
 export 'src/memory/memory_service.dart';
 export 'src/memory/memory_formation_service.dart';
 export 'src/memory/memory_enricher.dart';
