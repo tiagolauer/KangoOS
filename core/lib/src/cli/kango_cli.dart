@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import '../database/database.dart';
+import '../exchange/pieces/pieces_importer.dart';
 import '../snippets/snippet_repository.dart';
 import '../snippets/snippet_service.dart';
 
@@ -14,6 +15,7 @@ Commands:
   show <id>                                                    Print a snippet in full.
   edit <id> [--title T] [--content C] [--language L] [--tags a,b]   Update a snippet's fields (--tags "" clears them).
   delete <id>                                                  Delete a snippet.
+  import pieces <folder> [--dry-run] [--include-credentials]   Import a Pieces archive: activity, summaries, conversations and every raw document.
 
 Env:
   KANGOOS_DB_PATH   Database file to use (defaults to a KangoOS-managed path; see --help output).
@@ -22,6 +24,7 @@ Env:
 Future<int> runKangoCli(
   List<String> arguments, {
   required SnippetService snippets,
+  PiecesArchiveImport? importPieces,
   StringSink? out,
   StringSink? err,
   String Function()? readStdin,
@@ -61,10 +64,82 @@ Future<int> runKangoCli(
       return _edit(snippets, positionals, flags, output, errorOutput);
     case 'delete':
       return _delete(snippets, positionals, output, errorOutput);
+    case 'import':
+      return _import(importPieces, positionals, flags, output, errorOutput);
     default:
       errorOutput.write('Unknown command: ${arguments.first}\n\n$_usage');
       return 64;
   }
+}
+
+typedef PiecesArchiveImport = Future<PiecesImportReport> Function(
+  Directory archive,
+  PiecesImportOptions options,
+  PiecesImportProgress onProgress,
+);
+
+const _importUsage =
+    'kango import pieces <folder> [--dry-run] [--include-credentials]';
+const _importSource = 'pieces';
+const _dryRunFlag = 'dry-run';
+const _includeCredentialsFlag = 'include-credentials';
+
+Future<int> _import(
+  PiecesArchiveImport? importPieces,
+  List<String> positionals,
+  Map<String, String?> flags,
+  StringSink out,
+  StringSink err,
+) async {
+  if (positionals.length != 2 || positionals.first != _importSource) {
+    err.writeln('Error: usage is `$_importUsage`.');
+    return 64;
+  }
+  if (importPieces == null) {
+    err.writeln('Error: importing is not available in this build.');
+    return 70;
+  }
+  final archive = Directory(positionals.last);
+  if (!archive.existsSync()) {
+    err.writeln('Error: "${archive.path}" does not exist.');
+    return 66;
+  }
+  final options = PiecesImportOptions(
+    dryRun: flags.containsKey(_dryRunFlag),
+    includeCredentials: flags.containsKey(_includeCredentialsFlag),
+  );
+  final PiecesImportReport report;
+  try {
+    report = await importPieces(
+      archive,
+      options,
+      (collection, processed, total) =>
+          err.writeln('$collection: $processed/$total'),
+    );
+  } on FormatException catch (error) {
+    err.writeln('Error: ${error.message}');
+    return 65;
+  }
+  out.writeln(
+    report.dryRun ? 'Dry run: nothing was written.' : 'Import finished.',
+  );
+  out.writeln(
+    'Archived documents: ${report.archived} '
+    '(already imported: ${report.alreadyImported})',
+  );
+  out.writeln('Activities: ${report.activities}');
+  out.writeln('Episodes: ${report.episodes}');
+  out.writeln(
+    'Conversations: ${report.conversations} (messages: ${report.messages})',
+  );
+  if (report.credentialDocumentsSkipped > 0) {
+    out.writeln(
+      'Credential documents skipped: ${report.credentialDocumentsSkipped} '
+      '(pass --$_includeCredentialsFlag to import them)',
+    );
+  }
+  out.writeln('Invalid documents: ${report.invalidDocuments.length}');
+  return 0;
 }
 
 Future<int> _create(
