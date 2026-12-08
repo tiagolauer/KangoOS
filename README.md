@@ -250,6 +250,8 @@ dart run bin/kango.dart import pieces "<Pieces OS data folder>" --dry-run
 
 Imported history is exempt from the retention window and is not reprocessed into new episodes. Captured text comes in as Pieces stored it: app exclusions and PII redaction are not applied. Credential collections (OAuth tokens, PKCE material) are left out unless you pass `--include-credentials`.
 
+Deleting something you imported also erases the archived documents it came from, and a later import does not bring it back. Clearing all memory erases the whole archive except the documents behind conversations you kept. Archived documents that never became an activity, an episode or a conversation (people, hints, tags and the like) stay until you clear all memory.
+
 On Windows the archive is `%LOCALAPPDATA%\Mesh Intelligent Technologies, Inc\Pieces OS\com.pieces.os\production`. To import into the desktop app's encrypted database without exporting its key, close the app and run `kangoos_app.exe --import-pieces <folder> [--dry-run] [--include-credentials]`. It opens no window; progress and the final report go to `pieces-import.log` in the app's data folder.
 
 By default the CLI uses its own database file (`KangoOS/kangoos.db` in the OS app-data folder). To share the desktop database, set its exact path and provide the SQLCipher key directly or through a protected key file. Do not put real keys in shell history or source control.

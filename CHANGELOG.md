@@ -8,6 +8,14 @@
   summaries and conversations land in the native tables, every document is
   also archived verbatim in `imported_documents` (schema 23), and imported
   history is exempt from the retention window and from episode formation.
+- Deleting imported memory also erases the archived documents behind it
+  (schema 24), so a later import does not bring it back; clearing all memory
+  erases the rest of the archive.
+
+### Fixed
+- Encrypted backups, including the automatic one before a migration, copied
+  five pages every quarter of a second and took hours on a large database.
+  They now copy in 64 MB steps.
 
 ## 1.2.0
 
