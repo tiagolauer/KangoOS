@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Added
+- Pieces archive import: `kango import pieces <folder>` and, for the desktop
+  database, `kangoos_app --import-pieces <folder>`. Workstream events,
+  summaries and conversations land in the native tables, every document is
+  also archived verbatim in `imported_documents` (schema 23), and imported
+  history is exempt from the retention window and from episode formation.
+
 ## 1.2.0
 
 ### Added

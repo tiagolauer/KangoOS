@@ -242,6 +242,16 @@ dart run bin/kango.dart edit 1 --title "New title"
 dart run bin/kango.dart delete 1
 ```
 
+```bash
+dart run bin/kango.dart import pieces "<Pieces OS data folder>" --dry-run
+```
+
+`import pieces` brings a Pieces OS archive into KangoOS. Workstream events become activity, Pieces summaries become episodes and conversations stay conversations; every document, including the ones KangoOS has no table for, is also kept verbatim in `imported_documents`. Start with `--dry-run` to see the counts. The archive is read from a temporary copy and never modified, and running the import again only adds what is missing.
+
+Imported history is exempt from the retention window and is not reprocessed into new episodes. Captured text comes in as Pieces stored it: app exclusions and PII redaction are not applied. Credential collections (OAuth tokens, PKCE material) are left out unless you pass `--include-credentials`.
+
+On Windows the archive is `%LOCALAPPDATA%\Mesh Intelligent Technologies, Inc\Pieces OS\com.pieces.os\production`. To import into the desktop app's encrypted database without exporting its key, close the app and run `kangoos_app.exe --import-pieces <folder> [--dry-run] [--include-credentials]`. It opens no window; progress and the final report go to `pieces-import.log` in the app's data folder.
+
 By default the CLI uses its own database file (`KangoOS/kangoos.db` in the OS app-data folder). To share the desktop database, set its exact path and provide the SQLCipher key directly or through a protected key file. Do not put real keys in shell history or source control.
 
 | Variable | Purpose |
