@@ -62,6 +62,11 @@ jobs:
         with:
           flutter-version: 3.50.2
           channel: stable
+      - name: Install native build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libgtk-3-dev libx11-dev libxi-dev
+        working-directory: .
       - run: flutter pub get
       - run: flutter analyze
       - run: flutter test
