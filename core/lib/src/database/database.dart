@@ -1463,6 +1463,8 @@ END;
     );
   }
 
+  static const _backupPagesPerStep = 16384;
+
   static Future<File> createEncryptedBackup(
     File source,
     File destination,
@@ -1488,7 +1490,9 @@ END;
     final sourceDatabase = _openCipherDatabase(source, encryptionKey);
     final destinationDatabase = _openCipherDatabase(writing, encryptionKey);
     try {
-      await sourceDatabase.backup(destinationDatabase).drain<void>();
+      await sourceDatabase
+          .backup(destinationDatabase, nPage: _backupPagesPerStep)
+          .drain<void>();
       _verifyIntegrity(destinationDatabase);
     } finally {
       destinationDatabase.dispose();
