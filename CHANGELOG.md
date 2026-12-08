@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Changed
+- Toolchain moved from Flutter 3.29.3 / Dart 3.7 to Flutter 3.50.2 / Dart 3.14.2.
+  Localizations are generated into `app/lib/l10n` now that the synthetic
+  `flutter_gen` package is gone. The app stays on `package:flutter/material.dart`
+  until its markdown and highlight dependencies move to `material_ui`.
+
 ## 1.3.0
 
 ### Added

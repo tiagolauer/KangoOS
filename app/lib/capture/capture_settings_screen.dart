@@ -2,7 +2,7 @@ import 'dart:io';
 
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_gen/gen_l10n/app_localizations.dart';
+import 'package:kangoos_app/l10n/app_localizations.dart';
 import 'package:kangoos_core/kangoos_core.dart';
 
 import '../autostart/autostart_service.dart';
@@ -467,7 +467,7 @@ class _CaptureSettingsScreenState extends State<CaptureSettingsScreen> {
               Text(l10n.keepHistoryDescription),
               const SizedBox(height: 8),
               DropdownButtonFormField<int>(
-                value: _settings.retentionDays,
+                initialValue: _settings.retentionDays,
                 decoration: const InputDecoration(
                   border: OutlineInputBorder(),
                   isDense: true,

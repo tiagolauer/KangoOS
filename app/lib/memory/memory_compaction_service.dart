@@ -46,7 +46,7 @@ class MemoryCompactionService implements RuntimeService {
       final start = rawStart.subtract(
         Duration(days: rawStart.weekday - DateTime.monday),
       );
-      return hierarchy.compact(start, today);
+      return await hierarchy.compact(start, today);
     } finally {
       _running = false;
     }

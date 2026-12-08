@@ -103,7 +103,7 @@ Treat anything other than Windows as build-it-yourself until a later release.
 
 ### Prerequisites
 
-- [Flutter](https://docs.flutter.dev/get-started/install) 3.29.3 (Dart 3.7.2). Standalone Dart CI jobs use 3.7.3.
+- [Flutter](https://docs.flutter.dev/get-started/install) 3.50.2 (Dart 3.14.2). Standalone Dart CI jobs use the same Dart.
 - [Ollama](https://ollama.com/) running locally, if you want local inference and semantic search. Pull an embedding model with `ollama pull nomic-embed-text`.
 - Windows: Visual Studio Build Tools with the **C++ ATL** component, and OpenSSL (`choco install openssl`). See [Development](#development) for the details.
 
@@ -300,7 +300,7 @@ Plain Dart binaries on Linux require `libsqlite3-dev` so the native SQLite libra
 | `remember` | Alias for manually storing a memory. |
 | `get_memory_diagnostics` | Read aggregate pending/failed formation, stale embeddings, search latency and agent-step counters; never returns captured content. |
 
-The repository is pinned to Flutter 3.29.3 (Dart 3.7.2), while standalone Dart jobs use 3.7.3. The legacy `core/bin/kango_mcp.dart` tools-only transport remains available, and both entrypoints share the same tool registry and composition root.
+The repository is pinned to Flutter 3.50.2 (Dart 3.14.2), and standalone Dart jobs use the same Dart. The legacy `core/bin/kango_mcp.dart` tools-only transport remains available, and both entrypoints share the same tool registry and composition root.
 
 ## Self-hosted server
 
