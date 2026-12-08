@@ -70,7 +70,7 @@ jobs:
     strategy:
       matrix:
         include:
-          - os: ubuntu-24.04
+          - os: ubuntu-latest
             platform: linux
           - os: macos-latest
             platform: macos
