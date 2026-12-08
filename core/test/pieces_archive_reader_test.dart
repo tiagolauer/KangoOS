@@ -164,6 +164,18 @@ void main() {
     );
   });
 
+  test('rejects shared keys that are not text', () {
+    createArchive().execute('UPDATE kv_info SET body = ? WHERE key = ?', [
+      FleeceWriter().encode(['id', 7]),
+      'SharedKeys',
+    ]);
+
+    expect(
+      PiecesArchiveReader.open(archive, scratch: root),
+      throwsFormatException,
+    );
+  });
+
   test('rejects a folder without a Pieces database', () {
     expect(PiecesArchiveReader.open(archive), throwsFormatException);
   });

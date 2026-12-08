@@ -111,10 +111,10 @@ class PiecesArchiveReader {
     final body = rows.first['body'];
     if (body is! Uint8List || body.isEmpty) return const [];
     final decoded = FleeceDecoder.decode(body);
-    if (decoded is! List) {
+    if (decoded is! List || decoded.any((key) => key is! String)) {
       throw const FormatException('Pieces shared keys are malformed.');
     }
-    return [for (final key in decoded) key as String];
+    return decoded.cast<String>();
   }
 
   List<PiecesCollection> collections() {
