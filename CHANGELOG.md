@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Added
+- Password backups. **Create password backup** encrypts the snapshot with a
+  password you choose instead of the machine key, so it can be restored on a
+  new Windows installation or another computer. Restore asks for the password
+  when the backup needs one; older machine-key backups restore as before.
+
 ### Changed
 - Toolchain moved from Flutter 3.29.3 / Dart 3.7 to Flutter 3.50.2 / Dart 3.14.2.
   Localizations are generated into `app/lib/l10n` now that the synthetic

@@ -1448,7 +1448,7 @@ abstract class AppLocalizations {
   /// No description provided for @createLtmBackup.
   ///
   /// In en, this message translates to:
-  /// **'Create encrypted backup'**
+  /// **'Create password backup'**
   String get createLtmBackup;
 
   /// No description provided for @restoreLtmBackup.
@@ -1460,7 +1460,7 @@ abstract class AppLocalizations {
   /// No description provided for @ltmBackupCreated.
   ///
   /// In en, this message translates to:
-  /// **'Encrypted backup saved to {path}'**
+  /// **'Password-protected backup saved to {path}'**
   String ltmBackupCreated(String path);
 
   /// No description provided for @ltmBackupFailed.
@@ -1498,6 +1498,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Could not restore the backup: {error}'**
   String ltmRestoreFailed(String error);
+
+  /// No description provided for @ltmPassphraseTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup password'**
+  String get ltmPassphraseTitle;
+
+  /// No description provided for @ltmPassphraseCreateBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The backup is encrypted with this password, not with this computer\'s key, so it opens on any KangoOS installation. Keep the password in your password manager: without it the backup cannot be opened.'**
+  String get ltmPassphraseCreateBody;
+
+  /// No description provided for @ltmPassphraseRestoreBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This backup was created with a password. Enter the password used when it was created.'**
+  String get ltmPassphraseRestoreBody;
+
+  /// No description provided for @ltmPassphraseField.
+  ///
+  /// In en, this message translates to:
+  /// **'Password'**
+  String get ltmPassphraseField;
+
+  /// No description provided for @ltmPassphraseConfirmField.
+  ///
+  /// In en, this message translates to:
+  /// **'Repeat the password'**
+  String get ltmPassphraseConfirmField;
+
+  /// No description provided for @ltmPassphraseContinue.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get ltmPassphraseContinue;
+
+  /// No description provided for @ltmPassphraseTooShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Use at least {count} characters.'**
+  String ltmPassphraseTooShort(int count);
+
+  /// No description provided for @ltmPassphraseMismatch.
+  ///
+  /// In en, this message translates to:
+  /// **'The passwords do not match.'**
+  String get ltmPassphraseMismatch;
+
+  /// No description provided for @ltmPassphraseWrong.
+  ///
+  /// In en, this message translates to:
+  /// **'The password does not open this backup.'**
+  String get ltmPassphraseWrong;
 
   /// No description provided for @memoryDeletionTitle.
   ///

@@ -809,14 +809,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get manageMemoryDeletion => 'Delete data by filter';
 
   @override
-  String get createLtmBackup => 'Create encrypted backup';
+  String get createLtmBackup => 'Create password backup';
 
   @override
   String get restoreLtmBackup => 'Restore backup';
 
   @override
   String ltmBackupCreated(String path) {
-    return 'Encrypted backup saved to $path';
+    return 'Password-protected backup saved to $path';
   }
 
   @override
@@ -842,6 +842,37 @@ class AppLocalizationsEn extends AppLocalizations {
   String ltmRestoreFailed(String error) {
     return 'Could not restore the backup: $error';
   }
+
+  @override
+  String get ltmPassphraseTitle => 'Backup password';
+
+  @override
+  String get ltmPassphraseCreateBody =>
+      'The backup is encrypted with this password, not with this computer\'s key, so it opens on any KangoOS installation. Keep the password in your password manager: without it the backup cannot be opened.';
+
+  @override
+  String get ltmPassphraseRestoreBody =>
+      'This backup was created with a password. Enter the password used when it was created.';
+
+  @override
+  String get ltmPassphraseField => 'Password';
+
+  @override
+  String get ltmPassphraseConfirmField => 'Repeat the password';
+
+  @override
+  String get ltmPassphraseContinue => 'Continue';
+
+  @override
+  String ltmPassphraseTooShort(int count) {
+    return 'Use at least $count characters.';
+  }
+
+  @override
+  String get ltmPassphraseMismatch => 'The passwords do not match.';
+
+  @override
+  String get ltmPassphraseWrong => 'The password does not open this backup.';
 
   @override
   String get memoryDeletionTitle => 'Granular LTM deletion';

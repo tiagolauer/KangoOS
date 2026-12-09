@@ -10,6 +10,7 @@ export 'src/connectors/caldav_connector.dart';
 export 'src/connectors/connector_repository.dart';
 export 'src/connectors/local_file_connector.dart';
 export 'src/connectors/searxng_connector.dart';
+export 'src/database/database_secrets.dart';
 export 'src/database/database.dart'
     show
         Activity,
