@@ -821,14 +821,14 @@ class AppLocalizationsPt extends AppLocalizations {
   String get manageMemoryDeletion => 'Excluir dados por filtro';
 
   @override
-  String get createLtmBackup => 'Criar backup criptografado';
+  String get createLtmBackup => 'Criar backup com senha';
 
   @override
   String get restoreLtmBackup => 'Restaurar backup';
 
   @override
   String ltmBackupCreated(String path) {
-    return 'Backup criptografado salvo em $path';
+    return 'Backup com senha salvo em $path';
   }
 
   @override
@@ -854,6 +854,37 @@ class AppLocalizationsPt extends AppLocalizations {
   String ltmRestoreFailed(String error) {
     return 'Não foi possível restaurar o backup: $error';
   }
+
+  @override
+  String get ltmPassphraseTitle => 'Senha do backup';
+
+  @override
+  String get ltmPassphraseCreateBody =>
+      'O backup é criptografado com esta senha, não com a chave deste computador, e por isso abre em qualquer instalação do KangoOS. Guarde a senha no seu gerenciador de senhas: sem ela, o backup não abre.';
+
+  @override
+  String get ltmPassphraseRestoreBody =>
+      'Este backup foi criado com senha. Digite a senha usada ao criá-lo.';
+
+  @override
+  String get ltmPassphraseField => 'Senha';
+
+  @override
+  String get ltmPassphraseConfirmField => 'Repita a senha';
+
+  @override
+  String get ltmPassphraseContinue => 'Continuar';
+
+  @override
+  String ltmPassphraseTooShort(int count) {
+    return 'Use pelo menos $count caracteres.';
+  }
+
+  @override
+  String get ltmPassphraseMismatch => 'As senhas não conferem.';
+
+  @override
+  String get ltmPassphraseWrong => 'A senha não abre este backup.';
 
   @override
   String get memoryDeletionTitle => 'Exclusão granular da LTM';

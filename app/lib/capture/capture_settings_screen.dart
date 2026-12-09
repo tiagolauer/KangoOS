@@ -7,6 +7,7 @@ import 'package:kangoos_core/kangoos_core.dart';
 
 import '../autostart/autostart_service.dart';
 import 'audio_capture_service.dart';
+import 'backup_passphrase_dialog.dart';
 import 'capture_settings_repository.dart';
 import 'capture_source_registry.dart';
 import 'memory_deletion_dialog.dart';
@@ -198,6 +199,11 @@ class _CaptureSettingsScreenState extends State<CaptureSettingsScreen> {
 
   Future<void> _createBackup() async {
     final l10n = AppLocalizations.of(context);
+    final passphrase = await askBackupPassphrase(
+      context,
+      BackupPassphrasePurpose.create,
+    );
+    if (passphrase == null || !mounted) return;
     final now = DateTime.now();
     final date = '${now.year}-${now.month.toString().padLeft(2, '0')}-'
         '${now.day.toString().padLeft(2, '0')}';
@@ -209,7 +215,10 @@ class _CaptureSettingsScreenState extends State<CaptureSettingsScreen> {
     );
     if (location == null || !mounted) return;
     try {
-      final backup = await widget.memory.createBackup(File(location.path));
+      final backup = await widget.memory.createPortableBackup(
+        File(location.path),
+        passphrase,
+      );
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(l10n.ltmBackupCreated(backup.path))),
@@ -230,6 +239,15 @@ class _CaptureSettingsScreenState extends State<CaptureSettingsScreen> {
       ],
     );
     if (selected == null || !mounted) return;
+    final backup = File(selected.path);
+    String? passphrase;
+    if (widget.memory.backupNeedsPassphrase(backup)) {
+      passphrase = await askBackupPassphrase(
+        context,
+        BackupPassphrasePurpose.restore,
+      );
+      if (passphrase == null || !mounted) return;
+    }
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
@@ -249,7 +267,11 @@ class _CaptureSettingsScreenState extends State<CaptureSettingsScreen> {
     );
     if (confirmed != true || !mounted) return;
     try {
-      await widget.memory.stageRestore(File(selected.path));
+      if (passphrase == null) {
+        await widget.memory.stageRestore(backup);
+      } else {
+        await widget.memory.stagePortableRestore(backup, passphrase);
+      }
       final restart = widget.onRestoreStaged;
       if (restart != null) {
         await restart();
@@ -258,6 +280,11 @@ class _CaptureSettingsScreenState extends State<CaptureSettingsScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(l10n.ltmRestoreStaged)),
+      );
+    } on WrongDatabaseKeyException {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(l10n.ltmPassphraseWrong)),
       );
     } catch (error) {
       if (!mounted) return;
