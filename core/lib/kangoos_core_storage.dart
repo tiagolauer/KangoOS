@@ -15,6 +15,7 @@ export 'src/infrastructure/sqlite/sqlite_activity_repository.dart';
 export 'src/infrastructure/sqlite/sqlite_connector_repository.dart';
 export 'src/infrastructure/sqlite/sqlite_conversation_repository.dart';
 export 'src/infrastructure/sqlite/sqlite_episode_repository.dart';
+export 'src/infrastructure/sqlite/sqlite_memory_deletion.dart';
 export 'src/infrastructure/sqlite/sqlite_persona_repository.dart';
 export 'src/infrastructure/sqlite/sqlite_snippet_repository.dart';
 export 'src/infrastructure/sqlite/sqlite_summary_repository.dart';

@@ -57,7 +57,7 @@ void main() {
       await source.encryptedFile.copyTo(backupFile);
       expect(EncryptedDatabaseFile.isPlaintext(backupFile), isFalse);
 
-      await source.deleteMemory(const MemoryDeletionFilter());
+      await SqliteMemoryDeletion(source).delete(const MemoryDeletionFilter());
       expect(await source.searchActivities('restore-marker-48'), isEmpty);
       await source.encryptedFile.stageRestoreFrom(backupFile);
       await source.close();

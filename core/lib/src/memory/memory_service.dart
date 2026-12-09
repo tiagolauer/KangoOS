@@ -4,6 +4,7 @@ import '../database/database.dart';
 import '../database/encrypted_database_file.dart';
 import '../database/tables/activity_summaries_table.dart';
 import '../embedding/embedding_provider.dart';
+import '../infrastructure/sqlite/sqlite_memory_deletion.dart';
 import 'activity_repository.dart';
 import 'episode_repository.dart';
 import 'memory_deletion.dart';
@@ -158,10 +159,10 @@ class MemoryService {
       Future.value(const MemorySearchResult());
 
   Future<MemoryDeletionPreview> previewDeletion(MemoryDeletionFilter filter) =>
-      database.previewMemoryDeletion(filter);
+      SqliteMemoryDeletion(database).preview(filter);
 
   Future<MemoryDeletionResult> delete(MemoryDeletionFilter filter) =>
-      database.deleteMemory(filter);
+      SqliteMemoryDeletion(database).delete(filter);
 
   Future<MemoryClearResult> clear() => delete(const MemoryDeletionFilter());
 

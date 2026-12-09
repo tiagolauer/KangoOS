@@ -48,7 +48,7 @@ void main() {
   test('retention keeps imported activities and episodes', () async {
     await seedOldMemory();
 
-    final result = await database.deleteMemory(
+    final result = await SqliteMemoryDeletion(database).delete(
       MemoryDeletionFilter(end: cutoff, preserveImported: true),
     );
 
@@ -63,7 +63,7 @@ void main() {
   test('an explicit deletion still removes imported memory', () async {
     await seedOldMemory();
 
-    await database.deleteMemory(MemoryDeletionFilter(end: cutoff));
+    await SqliteMemoryDeletion(database).delete(MemoryDeletionFilter(end: cutoff));
 
     expect(await database.allActivities(), isEmpty);
     expect(await database.select(database.memoryEpisodes).get(), isEmpty);
