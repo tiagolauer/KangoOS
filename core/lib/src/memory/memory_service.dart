@@ -172,6 +172,15 @@ class MemoryService {
 
   Future<File> stageRestore(File backup) => database.stageRestore(backup);
 
+  Future<File> createPortableBackup(File destination, String passphrase) =>
+      database.createPortableBackup(destination, passphrase);
+
+  Future<File> stagePortableRestore(File backup, String passphrase) =>
+      database.stagePortableRestore(backup, passphrase);
+
+  bool backupNeedsPassphrase(File backup) =>
+      !database.backupOpensWithDeviceKey(backup);
+
   Future<MemoryDiagnosticsSnapshot> diagnostics() async {
     final provider = queryEngine?.embeddingProvider;
     final providerId =

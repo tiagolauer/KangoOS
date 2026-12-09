@@ -9,6 +9,7 @@ import '../connectors/agent_connector.dart';
 import '../llm/llm_provider.dart';
 import '../memory/imported_memory.dart';
 import '../memory/memory_deletion.dart';
+import 'database_secrets.dart';
 import 'tables/activities_table.dart';
 import 'tables/agent_context_tables.dart';
 import 'tables/activity_summaries_table.dart';
@@ -1527,13 +1528,55 @@ END;
     );
   }
 
+  Future<File> createPortableBackup(File destination, String passphrase) {
+    requireBackupPassphrase(passphrase);
+    final source = databaseFile;
+    final key = encryptionKey;
+    if (source == null || key == null) {
+      throw StateError('Encrypted backups require a file-backed database.');
+    }
+    return createEncryptedBackup(source, destination, key, rekeyTo: passphrase);
+  }
+
+  Future<File> stagePortableRestore(File backup, String passphrase) {
+    final target = databaseFile;
+    final key = encryptionKey;
+    if (target == null || key == null) {
+      throw StateError('Encrypted restore requires a file-backed database.');
+    }
+    return createEncryptedBackup(
+      backup,
+      File('${target.path}.restore-pending'),
+      passphrase,
+      rekeyTo: key,
+    );
+  }
+
+  bool backupOpensWithDeviceKey(File backup) {
+    final key = encryptionKey;
+    if (key == null) {
+      throw StateError('Encrypted restore requires a file-backed database.');
+    }
+    return canOpenWithKey(backup, key);
+  }
+
+  static bool canOpenWithKey(File file, String key) {
+    try {
+      _openCipherDatabase(file, key).dispose();
+      return true;
+    } on WrongDatabaseKeyException {
+      return false;
+    }
+  }
+
   static const _backupPagesPerStep = 16384;
 
   static Future<File> createEncryptedBackup(
     File source,
     File destination,
-    String encryptionKey,
-  ) async {
+    String encryptionKey, {
+    String? rekeyTo,
+  }) async {
     if (!source.existsSync()) {
       throw ArgumentError.value(source.path, 'source', 'does not exist');
     }
@@ -1557,10 +1600,22 @@ END;
       await sourceDatabase
           .backup(destinationDatabase, nPage: _backupPagesPerStep)
           .drain<void>();
-      _verifyIntegrity(destinationDatabase);
+      if (rekeyTo == null) {
+        _verifyIntegrity(destinationDatabase);
+      } else {
+        destinationDatabase.execute('PRAGMA rekey = ${_sqlString(rekeyTo)};');
+      }
     } finally {
       destinationDatabase.dispose();
       sourceDatabase.dispose();
+    }
+    if (rekeyTo != null) {
+      final rekeyed = _openCipherDatabase(writing, rekeyTo);
+      try {
+        _verifyIntegrity(rekeyed);
+      } finally {
+        rekeyed.dispose();
+      }
     }
 
     if (destination.existsSync()) destination.deleteSync();
@@ -1656,14 +1711,12 @@ END;
       try {
         db.select('SELECT count(*) FROM sqlite_master;');
       } catch (e) {
-        throw StateError(
-          'Could not read the database with the given encryption key '
-          '(wrong key, or the file is corrupted or not actually '
-          'encrypted): $e',
-        );
+        throw WrongDatabaseKeyException(e);
       }
     };
   }
+
+  static String _sqlString(String value) => "'${value.replaceAll("'", "''")}'";
 }
 
 class _MemoryDeletionTargets {
