@@ -315,7 +315,7 @@ void main() {
   test('removing one kind of content erases the archived document', () async {
     await import();
 
-    await database.deleteMemory(
+    await SqliteMemoryDeletion(database).delete(
       const MemoryDeletionFilter(modalities: {MemoryModality.clipboard}),
     );
 
@@ -337,7 +337,7 @@ void main() {
   test('clearing memory erases the archive and spares conversations', () async {
     await import();
 
-    await database.deleteMemory(const MemoryDeletionFilter());
+    await SqliteMemoryDeletion(database).delete(const MemoryDeletionFilter());
 
     expect(await erasedIds('workstreamEvents'), {'e1', 'e2', 'e3', 'e4'});
     expect(await erasedIds('workstreamSummaries'), {'w1', 'w2'});
@@ -350,7 +350,7 @@ void main() {
   test('retention leaves the archive untouched', () async {
     await import();
 
-    await database.deleteMemory(
+    await SqliteMemoryDeletion(database).delete(
       MemoryDeletionFilter(end: DateTime(2100), preserveImported: true),
     );
 

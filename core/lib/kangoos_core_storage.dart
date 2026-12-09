@@ -1,6 +1,7 @@
 library;
 
 export 'src/database/database.dart';
+export 'src/database/encrypted_database_file.dart';
 export 'src/database/database_configuration.dart';
 export 'src/database/tables/activities_table.dart';
 export 'src/database/tables/agent_context_tables.dart';
@@ -14,6 +15,7 @@ export 'src/infrastructure/sqlite/sqlite_activity_repository.dart';
 export 'src/infrastructure/sqlite/sqlite_connector_repository.dart';
 export 'src/infrastructure/sqlite/sqlite_conversation_repository.dart';
 export 'src/infrastructure/sqlite/sqlite_episode_repository.dart';
+export 'src/infrastructure/sqlite/sqlite_memory_deletion.dart';
 export 'src/infrastructure/sqlite/sqlite_persona_repository.dart';
 export 'src/infrastructure/sqlite/sqlite_snippet_repository.dart';
 export 'src/infrastructure/sqlite/sqlite_summary_repository.dart';

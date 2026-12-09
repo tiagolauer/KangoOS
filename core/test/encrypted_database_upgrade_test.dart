@@ -32,7 +32,7 @@ void main() {
       await initial.customStatement('PRAGMA user_version = 17;');
       await initial.close();
 
-      expect(KangoosDatabase.isPlaintextDatabase(file), isFalse);
+      expect(EncryptedDatabaseFile.isPlaintext(file), isFalse);
 
       final upgraded = KangoosDatabase.native(file, encryptionKey: key);
       addTearDown(upgraded.close);

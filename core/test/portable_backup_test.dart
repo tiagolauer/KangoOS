@@ -45,7 +45,7 @@ void main() {
     await source.createSnippet(
       SnippetsCompanion.insert(title: 'Portable', content: _marker),
     );
-    final backup = await source.createPortableBackup(
+    final backup = await source.encryptedFile.backupWithPassphrase(
       file('portable.db'),
       _passphrase,
     );
@@ -68,14 +68,20 @@ void main() {
       final backup = await createBackupOnOldMachine();
       final target = await freshDatabaseOnNewMachine();
 
-      expect(KangoosDatabase.isPlaintextDatabase(backup), isFalse);
-      expect(KangoosDatabase.canOpenWithKey(backup, _oldMachineKey), isFalse);
-      expect(KangoosDatabase.canOpenWithKey(backup, _passphrase), isTrue);
-      expect(target.backupOpensWithDeviceKey(backup), isFalse);
+      expect(EncryptedDatabaseFile.isPlaintext(backup), isFalse);
+      expect(EncryptedDatabaseFile(backup, _oldMachineKey).canOpen(), isFalse);
+      expect(EncryptedDatabaseFile(backup, _passphrase).canOpen(), isTrue);
+      expect(EncryptedDatabaseFile(backup, _newMachineKey).canOpen(), isFalse);
 
-      await target.stagePortableRestore(backup, _passphrase);
+      await target.encryptedFile.stageRestoreWithPassphrase(
+        backup,
+        _passphrase,
+      );
       await target.close();
-      KangoosDatabase.applyPendingRestore(file('new.db'), _newMachineKey);
+      EncryptedDatabaseFile(
+        file('new.db'),
+        _newMachineKey,
+      ).applyPendingRestore();
 
       final restored = KangoosDatabase.native(
         file('new.db'),
@@ -94,7 +100,10 @@ void main() {
     addTearDown(target.close);
 
     await expectLater(
-      target.stagePortableRestore(backup, 'not the right password'),
+      target.encryptedFile.stageRestoreWithPassphrase(
+        backup,
+        'not the right password',
+      ),
       throwsA(isA<WrongDatabaseKeyException>()),
     );
     expect(file('new.db.restore-pending').existsSync(), isFalse);
@@ -112,9 +121,11 @@ void main() {
         SnippetsCompanion.insert(title: 'Device', content: _marker),
       );
 
-      final backup = await database.createBackup(file('device-backup.db'));
+      final backup = await database.encryptedFile.copyTo(
+        file('device-backup.db'),
+      );
 
-      expect(database.backupOpensWithDeviceKey(backup), isTrue);
+      expect(EncryptedDatabaseFile(backup, _oldMachineKey).canOpen(), isTrue);
     },
     skip: sqlCipherSkip,
   );
@@ -127,7 +138,7 @@ void main() {
     addTearDown(database.close);
 
     expect(
-      () => database.createPortableBackup(
+      () => database.encryptedFile.backupWithPassphrase(
         file('short-backup.db'),
         'x' * (minimumBackupPassphraseLength - 1),
       ),
