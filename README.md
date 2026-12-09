@@ -73,7 +73,7 @@ KangoOS stores the code you keep re-writing, remembers what you were working on,
 
 - Ollama (local, default), Anthropic, OpenAI and Gemini.
 - A **Fast / Balanced / Extra Thinking** reasoning-mode picker, mapped to each provider's native mechanism. It only takes effect on reasoning-capable models.
-- API keys are stored in the OS keychain — Windows Credential Manager, macOS Keychain, Linux Secret Service — never in plaintext on disk.
+- API keys are stored with the OS secret store — a DPAPI-protected file tied to the Windows user account, macOS Keychain, Linux Secret Service — never in plaintext on disk.
 
 ### Integrations
 
@@ -199,16 +199,20 @@ Each time the focused window changes, a bundled `screen_ocr.exe` helper captures
 
 - **No account, no telemetry.** Nothing is transmitted unless you configure a remote LLM provider or a sync server. Automatic remote activity summaries require a separate explicit opt-in; loopback Ollama remains local by default.
 - **Privacy filtering before persistence.** Common credentials and tokens are redacted before captured activity is written to storage.
-- **Encryption at rest.** The desktop database is SQLCipher-encrypted with a random key held in the OS keychain. CLI, MCP and server can open an encrypted database when given the same path and key through the environment.
+- **Encryption at rest.** The desktop database is SQLCipher-encrypted with a random key held in the OS secret store (on Windows, a DPAPI-protected file tied to the user account). CLI, MCP and server can open an encrypted database when given the same path and key through the environment.
 - **Secrets in the keychain.** LLM API keys and the database key use the same OS-native mechanism, never plaintext on disk.
 - **The self-hosted server has no TLS of its own.** It binds `0.0.0.0` and sends the bearer token and every snippet body in cleartext, so anything beyond `localhost` belongs behind a TLS-terminating reverse proxy (Caddy, nginx, Traefik) or inside a private tunnel (Tailscale, WireGuard). The app warns before syncing to a plain `http://` host that is not local.
 
 > [!IMPORTANT]
-> Because the database key lives in the OS keychain rather than in the database file, **wiping the keychain entry — or moving the `.db` to another machine — makes the data unrecoverable.** Export your snippets first (More menu → Export snippets) if that is a risk. Note that export covers snippets only; captured activity and chat history are not included.
+> The database key lives in the OS secret store, not in the database file, and on Windows it is bound to your user account. **Reinstalling Windows, wiping that entry or moving `kangoos.db` to another machine makes the database unreadable.** A password backup (below) is the way to carry your memory across machines.
 
 ## Backup and restore
 
-Use **Settings → Capture and privacy → Create encrypted backup** for a complete SQLCipher snapshot of snippets, captured activity, episodes, summaries and conversations. Keep the OS keychain entry with the backup; the `.db` file alone cannot be opened on another installation. **Restore backup** validates and stages the snapshot, then applies it on restart. KangoOS also creates an encrypted pre-migration snapshot before a schema upgrade.
+Use **Settings → Capture and privacy → Create password backup** for a complete SQLCipher snapshot of snippets, captured activity, episodes, summaries and conversations. The snapshot is encrypted with a password you choose (at least 12 characters), not with this machine's key, so it opens on any KangoOS installation. Keep the password in a password manager: there is no way to recover a backup without it.
+
+**Restore backup** asks for the password, validates the snapshot, re-encrypts it with this machine's key and applies it on restart. Older backups, which use the machine key, still restore on the machine that made them, without a password.
+
+KangoOS also writes an encrypted snapshot to the `backups` folder before a schema upgrade. Those use the machine key and are meant for rolling back on the same machine.
 
 ## Command-line interface
 
