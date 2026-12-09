@@ -648,6 +648,16 @@ class $ActivitiesTable extends Activities
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  @override
+  late final GeneratedColumnWithTypeConverter<ActivityOrigin, String> origin =
+      GeneratedColumn<String>(
+        'origin',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+        defaultValue: Constant(ActivityOrigin.captured.name),
+      ).withConverter<ActivityOrigin>($ActivitiesTable.$converterorigin);
   static const VerificationMeta _appNameMeta = const VerificationMeta(
     'appName',
   );
@@ -743,6 +753,7 @@ class $ActivitiesTable extends Activities
   List<GeneratedColumn> get $columns => [
     id,
     sourceId,
+    origin,
     appName,
     windowTitle,
     capturedText,
@@ -861,6 +872,12 @@ class $ActivitiesTable extends Activities
         DriftSqlType.string,
         data['${effectivePrefix}source_id'],
       ),
+      origin: $ActivitiesTable.$converterorigin.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}origin'],
+        )!,
+      ),
       appName:
           attachedDatabase.typeMapping.read(
             DriftSqlType.string,
@@ -903,11 +920,15 @@ class $ActivitiesTable extends Activities
   $ActivitiesTable createAlias(String alias) {
     return $ActivitiesTable(attachedDatabase, alias);
   }
+
+  static JsonTypeConverter2<ActivityOrigin, String, String> $converterorigin =
+      const EnumNameConverter<ActivityOrigin>(ActivityOrigin.values);
 }
 
 class Activity extends DataClass implements Insertable<Activity> {
   final int id;
   final String? sourceId;
+  final ActivityOrigin origin;
   final String appName;
   final String windowTitle;
   final String? capturedText;
@@ -919,6 +940,7 @@ class Activity extends DataClass implements Insertable<Activity> {
   const Activity({
     required this.id,
     this.sourceId,
+    required this.origin,
     required this.appName,
     required this.windowTitle,
     this.capturedText,
@@ -934,6 +956,11 @@ class Activity extends DataClass implements Insertable<Activity> {
     map['id'] = Variable<int>(id);
     if (!nullToAbsent || sourceId != null) {
       map['source_id'] = Variable<String>(sourceId);
+    }
+    {
+      map['origin'] = Variable<String>(
+        $ActivitiesTable.$converterorigin.toSql(origin),
+      );
     }
     map['app_name'] = Variable<String>(appName);
     map['window_title'] = Variable<String>(windowTitle);
@@ -963,6 +990,7 @@ class Activity extends DataClass implements Insertable<Activity> {
           sourceId == null && nullToAbsent
               ? const Value.absent()
               : Value(sourceId),
+      origin: Value(origin),
       appName: Value(appName),
       windowTitle: Value(windowTitle),
       capturedText:
@@ -997,6 +1025,9 @@ class Activity extends DataClass implements Insertable<Activity> {
     return Activity(
       id: serializer.fromJson<int>(json['id']),
       sourceId: serializer.fromJson<String?>(json['sourceId']),
+      origin: $ActivitiesTable.$converterorigin.fromJson(
+        serializer.fromJson<String>(json['origin']),
+      ),
       appName: serializer.fromJson<String>(json['appName']),
       windowTitle: serializer.fromJson<String>(json['windowTitle']),
       capturedText: serializer.fromJson<String?>(json['capturedText']),
@@ -1019,6 +1050,9 @@ class Activity extends DataClass implements Insertable<Activity> {
     return <String, dynamic>{
       'id': serializer.toJson<int>(id),
       'sourceId': serializer.toJson<String?>(sourceId),
+      'origin': serializer.toJson<String>(
+        $ActivitiesTable.$converterorigin.toJson(origin),
+      ),
       'appName': serializer.toJson<String>(appName),
       'windowTitle': serializer.toJson<String>(windowTitle),
       'capturedText': serializer.toJson<String?>(capturedText),
@@ -1033,6 +1067,7 @@ class Activity extends DataClass implements Insertable<Activity> {
   Activity copyWith({
     int? id,
     Value<String?> sourceId = const Value.absent(),
+    ActivityOrigin? origin,
     String? appName,
     String? windowTitle,
     Value<String?> capturedText = const Value.absent(),
@@ -1044,6 +1079,7 @@ class Activity extends DataClass implements Insertable<Activity> {
   }) => Activity(
     id: id ?? this.id,
     sourceId: sourceId.present ? sourceId.value : this.sourceId,
+    origin: origin ?? this.origin,
     appName: appName ?? this.appName,
     windowTitle: windowTitle ?? this.windowTitle,
     capturedText: capturedText.present ? capturedText.value : this.capturedText,
@@ -1066,6 +1102,7 @@ class Activity extends DataClass implements Insertable<Activity> {
     return Activity(
       id: data.id.present ? data.id.value : this.id,
       sourceId: data.sourceId.present ? data.sourceId.value : this.sourceId,
+      origin: data.origin.present ? data.origin.value : this.origin,
       appName: data.appName.present ? data.appName.value : this.appName,
       windowTitle:
           data.windowTitle.present ? data.windowTitle.value : this.windowTitle,
@@ -1097,6 +1134,7 @@ class Activity extends DataClass implements Insertable<Activity> {
     return (StringBuffer('Activity(')
           ..write('id: $id, ')
           ..write('sourceId: $sourceId, ')
+          ..write('origin: $origin, ')
           ..write('appName: $appName, ')
           ..write('windowTitle: $windowTitle, ')
           ..write('capturedText: $capturedText, ')
@@ -1113,6 +1151,7 @@ class Activity extends DataClass implements Insertable<Activity> {
   int get hashCode => Object.hash(
     id,
     sourceId,
+    origin,
     appName,
     windowTitle,
     capturedText,
@@ -1128,6 +1167,7 @@ class Activity extends DataClass implements Insertable<Activity> {
       (other is Activity &&
           other.id == this.id &&
           other.sourceId == this.sourceId &&
+          other.origin == this.origin &&
           other.appName == this.appName &&
           other.windowTitle == this.windowTitle &&
           other.capturedText == this.capturedText &&
@@ -1141,6 +1181,7 @@ class Activity extends DataClass implements Insertable<Activity> {
 class ActivitiesCompanion extends UpdateCompanion<Activity> {
   final Value<int> id;
   final Value<String?> sourceId;
+  final Value<ActivityOrigin> origin;
   final Value<String> appName;
   final Value<String> windowTitle;
   final Value<String?> capturedText;
@@ -1152,6 +1193,7 @@ class ActivitiesCompanion extends UpdateCompanion<Activity> {
   const ActivitiesCompanion({
     this.id = const Value.absent(),
     this.sourceId = const Value.absent(),
+    this.origin = const Value.absent(),
     this.appName = const Value.absent(),
     this.windowTitle = const Value.absent(),
     this.capturedText = const Value.absent(),
@@ -1164,6 +1206,7 @@ class ActivitiesCompanion extends UpdateCompanion<Activity> {
   ActivitiesCompanion.insert({
     this.id = const Value.absent(),
     this.sourceId = const Value.absent(),
+    this.origin = const Value.absent(),
     required String appName,
     required String windowTitle,
     this.capturedText = const Value.absent(),
@@ -1177,6 +1220,7 @@ class ActivitiesCompanion extends UpdateCompanion<Activity> {
   static Insertable<Activity> custom({
     Expression<int>? id,
     Expression<String>? sourceId,
+    Expression<String>? origin,
     Expression<String>? appName,
     Expression<String>? windowTitle,
     Expression<String>? capturedText,
@@ -1189,6 +1233,7 @@ class ActivitiesCompanion extends UpdateCompanion<Activity> {
     return RawValuesInsertable({
       if (id != null) 'id': id,
       if (sourceId != null) 'source_id': sourceId,
+      if (origin != null) 'origin': origin,
       if (appName != null) 'app_name': appName,
       if (windowTitle != null) 'window_title': windowTitle,
       if (capturedText != null) 'captured_text': capturedText,
@@ -1204,6 +1249,7 @@ class ActivitiesCompanion extends UpdateCompanion<Activity> {
   ActivitiesCompanion copyWith({
     Value<int>? id,
     Value<String?>? sourceId,
+    Value<ActivityOrigin>? origin,
     Value<String>? appName,
     Value<String>? windowTitle,
     Value<String?>? capturedText,
@@ -1216,6 +1262,7 @@ class ActivitiesCompanion extends UpdateCompanion<Activity> {
     return ActivitiesCompanion(
       id: id ?? this.id,
       sourceId: sourceId ?? this.sourceId,
+      origin: origin ?? this.origin,
       appName: appName ?? this.appName,
       windowTitle: windowTitle ?? this.windowTitle,
       capturedText: capturedText ?? this.capturedText,
@@ -1235,6 +1282,11 @@ class ActivitiesCompanion extends UpdateCompanion<Activity> {
     }
     if (sourceId.present) {
       map['source_id'] = Variable<String>(sourceId.value);
+    }
+    if (origin.present) {
+      map['origin'] = Variable<String>(
+        $ActivitiesTable.$converterorigin.toSql(origin.value),
+      );
     }
     if (appName.present) {
       map['app_name'] = Variable<String>(appName.value);
@@ -1268,6 +1320,7 @@ class ActivitiesCompanion extends UpdateCompanion<Activity> {
     return (StringBuffer('ActivitiesCompanion(')
           ..write('id: $id, ')
           ..write('sourceId: $sourceId, ')
+          ..write('origin: $origin, ')
           ..write('appName: $appName, ')
           ..write('windowTitle: $windowTitle, ')
           ..write('capturedText: $capturedText, ')
@@ -6492,6 +6545,7 @@ typedef $$ActivitiesTableCreateCompanionBuilder =
     ActivitiesCompanion Function({
       Value<int> id,
       Value<String?> sourceId,
+      Value<ActivityOrigin> origin,
       required String appName,
       required String windowTitle,
       Value<String?> capturedText,
@@ -6505,6 +6559,7 @@ typedef $$ActivitiesTableUpdateCompanionBuilder =
     ActivitiesCompanion Function({
       Value<int> id,
       Value<String?> sourceId,
+      Value<ActivityOrigin> origin,
       Value<String> appName,
       Value<String> windowTitle,
       Value<String?> capturedText,
@@ -6532,6 +6587,12 @@ class $$ActivitiesTableFilterComposer
   ColumnFilters<String> get sourceId => $composableBuilder(
     column: $table.sourceId,
     builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<ActivityOrigin, ActivityOrigin, String>
+  get origin => $composableBuilder(
+    column: $table.origin,
+    builder: (column) => ColumnWithTypeConverterFilters(column),
   );
 
   ColumnFilters<String> get appName => $composableBuilder(
@@ -6594,6 +6655,11 @@ class $$ActivitiesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get origin => $composableBuilder(
+    column: $table.origin,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get appName => $composableBuilder(
     column: $table.appName,
     builder: (column) => ColumnOrderings(column),
@@ -6649,6 +6715,9 @@ class $$ActivitiesTableAnnotationComposer
 
   GeneratedColumn<String> get sourceId =>
       $composableBuilder(column: $table.sourceId, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<ActivityOrigin, String> get origin =>
+      $composableBuilder(column: $table.origin, builder: (column) => column);
 
   GeneratedColumn<String> get appName =>
       $composableBuilder(column: $table.appName, builder: (column) => column);
@@ -6722,6 +6791,7 @@ class $$ActivitiesTableTableManager
               ({
                 Value<int> id = const Value.absent(),
                 Value<String?> sourceId = const Value.absent(),
+                Value<ActivityOrigin> origin = const Value.absent(),
                 Value<String> appName = const Value.absent(),
                 Value<String> windowTitle = const Value.absent(),
                 Value<String?> capturedText = const Value.absent(),
@@ -6733,6 +6803,7 @@ class $$ActivitiesTableTableManager
               }) => ActivitiesCompanion(
                 id: id,
                 sourceId: sourceId,
+                origin: origin,
                 appName: appName,
                 windowTitle: windowTitle,
                 capturedText: capturedText,
@@ -6746,6 +6817,7 @@ class $$ActivitiesTableTableManager
               ({
                 Value<int> id = const Value.absent(),
                 Value<String?> sourceId = const Value.absent(),
+                Value<ActivityOrigin> origin = const Value.absent(),
                 required String appName,
                 required String windowTitle,
                 Value<String?> capturedText = const Value.absent(),
@@ -6757,6 +6829,7 @@ class $$ActivitiesTableTableManager
               }) => ActivitiesCompanion.insert(
                 id: id,
                 sourceId: sourceId,
+                origin: origin,
                 appName: appName,
                 windowTitle: windowTitle,
                 capturedText: capturedText,

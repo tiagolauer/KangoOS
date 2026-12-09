@@ -13,6 +13,13 @@
   Localizations are generated into `app/lib/l10n` now that the synthetic
   `flutter_gen` package is gone. The app stays on `package:flutter/material.dart`
   until its markdown and highlight dependencies move to `material_ui`.
+- Activities record where they came from in a new `origin` column (schema 25):
+  `captured` or `imported`. Retention and episode formation read the column
+  instead of the `pieces:` prefix in `source_id`. The full-text index of
+  activities now refreshes only when an indexed column changes. The first
+  start after updating copies the database and marks the imported rows; on a
+  2.3 GB database with 226 thousand imported activities this took about
+  1.5 minutes.
 
 ## 1.3.0
 

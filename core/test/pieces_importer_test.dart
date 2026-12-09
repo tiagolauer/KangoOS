@@ -90,6 +90,10 @@ void main() {
 
     expect(report.activities, 3);
     expect(await database.allActivities(), hasLength(3));
+    expect(
+      (await database.allActivities()).map((activity) => activity.origin),
+      everyElement(ActivityOrigin.imported),
+    );
     expect(screen.appName, 'Code');
     expect(screen.windowTitle, 'reader.dart - KangoOS');
     expect(screen.capturedText, 'Editing the reader\nEditing a Dart file.');

@@ -198,8 +198,8 @@ class SqliteMemoryDeletion {
     final sql = StringBuffer('SELECT * FROM activities WHERE 1 = 1');
     final variables = <Variable>[];
     if (filter.preserveImported) {
-      sql.write(' AND (source_id IS NULL OR source_id NOT LIKE ?)');
-      variables.add(Variable.withString('$piecesActivitySourcePrefix%'));
+      sql.write(' AND origin <> ?');
+      variables.add(Variable.withString(ActivityOrigin.imported.name));
     }
     if (filter.start != null) {
       sql.write(' AND captured_at >= ?');

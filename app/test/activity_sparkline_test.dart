@@ -8,6 +8,7 @@ Activity _activity(int id, DateTime capturedAt) => Activity(
       appName: 'code.exe',
       windowTitle: 'window $id',
       capturedAt: capturedAt,
+      origin: ActivityOrigin.captured,
     );
 
 void main() {

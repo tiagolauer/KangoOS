@@ -59,7 +59,7 @@ class MemoryFormationService {
   }) async {
     final observations =
         (await activities.between(start, end))
-            .where((activity) => !isImportedActivitySource(activity.sourceId))
+            .where((activity) => activity.origin != ActivityOrigin.imported)
             .map(Observation.fromActivity)
             .toList();
     var created = 0;

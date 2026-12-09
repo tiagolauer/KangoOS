@@ -63,23 +63,27 @@ class PiecesStoredMemory {
 }
 
 Future<PiecesStoredMemory> piecesStoredMemory(KangoosDatabase database) async {
-  Future<int> count(String sql, String argument) async => (await database
-          .customSelect(sql, variables: [Variable.withString(argument)])
+  Future<int> count(String sql, List<String> arguments) async => (await database
+          .customSelect(
+            sql,
+            variables: arguments.map(Variable.withString).toList(),
+          )
           .getSingle())
       .read<int>('total');
 
   return PiecesStoredMemory(
     archived: await count(
       'SELECT COUNT(*) AS total FROM imported_documents WHERE source = ?',
-      piecesImportSource,
+      [piecesImportSource],
     ),
     activities: await count(
-      'SELECT COUNT(*) AS total FROM activities WHERE source_id LIKE ?',
-      '$piecesActivitySourcePrefix%',
+      'SELECT COUNT(*) AS total FROM activities '
+      'WHERE origin = ? AND source_id LIKE ?',
+      [ActivityOrigin.imported.name, '$piecesActivitySourcePrefix%'],
     ),
     episodes: await count(
       'SELECT COUNT(*) AS total FROM memory_episodes WHERE source_key LIKE ?',
-      '$piecesEpisodeSourcePrefix%',
+      ['$piecesEpisodeSourcePrefix%'],
     ),
   );
 }
@@ -542,6 +546,7 @@ class PiecesImporter {
     final title = _text(body['title']);
     return ActivitiesCompanion.insert(
       sourceId: Value('$piecesActivitySourcePrefix${document.id}'),
+      origin: const Value(ActivityOrigin.imported),
       appName:
           _first([
             ocr['appTitle'],

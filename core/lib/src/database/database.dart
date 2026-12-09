@@ -68,7 +68,7 @@ class KangoosDatabase extends _$KangoosDatabase {
     return EncryptedDatabaseFile(file, key);
   }
 
-  static const currentSchemaVersion = 24;
+  static const currentSchemaVersion = 25;
 
   @override
   int get schemaVersion => currentSchemaVersion;
@@ -230,8 +230,27 @@ class KangoosDatabase extends _$KangoosDatabase {
         }
         await _createImportedDocumentErasure();
       }
+      if (from < 25) {
+        await _recordActivityOrigin(m);
+      }
     },
   );
+
+  Future<void> _recordActivityOrigin(Migrator migrator) async {
+    await customStatement('DROP TRIGGER IF EXISTS activities_fts_au;');
+    await customStatement(_activitiesFtsUpdateTrigger);
+    if (!await _hasColumn('activities', 'origin')) {
+      await migrator.addColumn(activities, activities.origin);
+    }
+    await customUpdate(
+      'UPDATE activities SET origin = ? WHERE source_id LIKE ?',
+      variables: [
+        Variable.withString(ActivityOrigin.imported.name),
+        Variable.withString('$piecesActivitySourcePrefix%'),
+      ],
+      updates: {activities},
+    );
+  }
 
   static const _tablesFedByImports = [
     'activities',
@@ -288,6 +307,9 @@ END;
     }
     if (!await _hasColumn('activities', 'source_id')) {
       await migrator.addColumn(activities, activities.sourceId);
+    }
+    if (!await _hasColumn('activities', 'origin')) {
+      await migrator.addColumn(activities, activities.origin);
     }
     if (!await _hasColumn('activities', 'captured_clipboard')) {
       await migrator.addColumn(activities, activities.capturedClipboard);
@@ -486,15 +508,18 @@ CREATE TRIGGER IF NOT EXISTS activities_fts_ad AFTER DELETE ON activities BEGIN
   VALUES ('delete', old.id, old.app_name, old.window_title, old.captured_text, old.captured_url, old.captured_clipboard, old.captured_screen_text, old.captured_audio_text);
 END;
 ''');
-    await customStatement('''
-CREATE TRIGGER IF NOT EXISTS activities_fts_au AFTER UPDATE ON activities BEGIN
+    await customStatement(_activitiesFtsUpdateTrigger);
+  }
+
+  static final _activitiesFtsUpdateTrigger = '''
+CREATE TRIGGER IF NOT EXISTS activities_fts_au
+AFTER UPDATE OF app_name, window_title, ${_capturedContentColumns.join(', ')} ON activities BEGIN
   INSERT INTO activities_fts(activities_fts, rowid, app_name, window_title, captured_text, captured_url, captured_clipboard, captured_screen_text, captured_audio_text)
   VALUES ('delete', old.id, old.app_name, old.window_title, old.captured_text, old.captured_url, old.captured_clipboard, old.captured_screen_text, old.captured_audio_text);
   INSERT INTO activities_fts(rowid, app_name, window_title, captured_text, captured_url, captured_clipboard, captured_screen_text, captured_audio_text)
   VALUES (new.id, new.app_name, new.window_title, new.captured_text, new.captured_url, new.captured_clipboard, new.captured_screen_text, new.captured_audio_text);
 END;
-''');
-  }
+''';
 
   Future<int> createSnippet(SnippetsCompanion entry) =>
       into(snippets).insert(entry);
