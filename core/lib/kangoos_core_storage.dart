@@ -1,6 +1,7 @@
 library;
 
 export 'src/database/database.dart';
+export 'src/database/encrypted_database_file.dart';
 export 'src/database/database_configuration.dart';
 export 'src/database/tables/activities_table.dart';
 export 'src/database/tables/agent_context_tables.dart';

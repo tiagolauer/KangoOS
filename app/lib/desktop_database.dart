@@ -38,12 +38,15 @@ class DesktopDatabase {
   }
 
   Future<KangoosDatabase> open() async {
-    KangoosDatabase.applyPendingRestore(file, encryptionKey);
-    KangoosDatabase.removePlaintextBackups(file);
-    if (KangoosDatabase.isPlaintextDatabase(file)) {
-      KangoosDatabase.encryptPlaintextDatabase(file, encryptionKey);
+    final encrypted = EncryptedDatabaseFile(file, encryptionKey);
+    encrypted.applyPendingRestore();
+    EncryptedDatabaseFile.removePlaintextBackups(file);
+    if (EncryptedDatabaseFile.isPlaintext(file)) {
+      encrypted.encryptFromPlaintext();
     }
-    await KangoosDatabase.backupBeforeMigration(file, encryptionKey);
+    await encrypted.backupBeforeMigration(
+      schemaVersion: KangoosDatabase.currentSchemaVersion,
+    );
     final database = KangoosDatabase.native(file, encryptionKey: encryptionKey);
     await database.allSnippets();
     return database;

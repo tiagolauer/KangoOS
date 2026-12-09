@@ -54,15 +54,15 @@ void main() {
         ),
       );
       await episodes.setEmbedding(episodeId, const [1, 0], 'backup-test');
-      await source.createBackup(backupFile);
-      expect(KangoosDatabase.isPlaintextDatabase(backupFile), isFalse);
+      await source.encryptedFile.copyTo(backupFile);
+      expect(EncryptedDatabaseFile.isPlaintext(backupFile), isFalse);
 
       await source.deleteMemory(const MemoryDeletionFilter());
       expect(await source.searchActivities('restore-marker-48'), isEmpty);
-      await source.stageRestore(backupFile);
+      await source.encryptedFile.stageRestoreFrom(backupFile);
       await source.close();
 
-      KangoosDatabase.applyPendingRestore(databaseFile, key);
+      EncryptedDatabaseFile(databaseFile, key).applyPendingRestore();
       final restored = KangoosDatabase.native(databaseFile, encryptionKey: key);
       addTearDown(restored.close);
       final restoredActivity =
@@ -108,13 +108,15 @@ void main() {
       await database.customStatement('PRAGMA user_version = 0;');
       await database.close();
 
-      final backup = await KangoosDatabase.backupBeforeMigration(
+      final backup = await EncryptedDatabaseFile(
         databaseFile,
         key,
+      ).backupBeforeMigration(
+        schemaVersion: KangoosDatabase.currentSchemaVersion,
       );
       expect(backup, isNotNull);
       expect(backup!.existsSync(), isTrue);
-      expect(KangoosDatabase.isPlaintextDatabase(backup), isFalse);
+      expect(EncryptedDatabaseFile.isPlaintext(backup), isFalse);
 
       final snapshot = KangoosDatabase.native(backup, encryptionKey: key);
       addTearDown(snapshot.close);

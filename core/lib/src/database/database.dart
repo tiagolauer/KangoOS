@@ -2,14 +2,12 @@ import 'dart:io';
 
 import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
-import 'package:path/path.dart' as p;
-import 'package:sqlite3/sqlite3.dart' show Database, sqlite3;
 
 import '../connectors/agent_connector.dart';
 import '../llm/llm_provider.dart';
 import '../memory/imported_memory.dart';
 import '../memory/memory_deletion.dart';
-import 'database_secrets.dart';
+import 'encrypted_database_file.dart';
 import 'tables/activities_table.dart';
 import 'tables/agent_context_tables.dart';
 import 'tables/activity_summaries_table.dart';
@@ -45,7 +43,10 @@ class KangoosDatabase extends _$KangoosDatabase {
       super(
         NativeDatabase(
           file,
-          setup: encryptionKey == null ? null : _setupCipher(encryptionKey),
+          setup:
+              encryptionKey == null
+                  ? null
+                  : EncryptedDatabaseFile.cipherSetup(encryptionKey),
         ),
       );
 
@@ -56,6 +57,17 @@ class KangoosDatabase extends _$KangoosDatabase {
 
   final File? databaseFile;
   final String? encryptionKey;
+
+  EncryptedDatabaseFile get encryptedFile {
+    final file = databaseFile;
+    final key = encryptionKey;
+    if (file == null || key == null) {
+      throw StateError(
+        'Backups and restores require a file-backed, encrypted database.',
+      );
+    }
+    return EncryptedDatabaseFile(file, key);
+  }
 
   static const currentSchemaVersion = 24;
 
@@ -1447,276 +1459,6 @@ END;
     }
   }
 
-  static final _sqliteMagic = 'SQLite format 3\x00'.codeUnits;
-
-  static bool isPlaintextDatabase(File file) {
-    if (!file.existsSync()) return false;
-    final handle = file.openSync();
-    try {
-      final header = handle.readSync(_sqliteMagic.length);
-      if (header.length < _sqliteMagic.length) return false;
-      for (var i = 0; i < _sqliteMagic.length; i++) {
-        if (header[i] != _sqliteMagic[i]) return false;
-      }
-      return true;
-    } finally {
-      handle.closeSync();
-    }
-  }
-
-  static void encryptPlaintextDatabase(File file, String encryptionKey) {
-    final escaped = encryptionKey.replaceAll("'", "''");
-    final encryptedPath = '${file.path}.encrypting';
-    final encrypted = File(encryptedPath);
-    if (encrypted.existsSync()) encrypted.deleteSync();
-
-    final db = sqlite3.open(file.path);
-    try {
-      db.execute(
-        "ATTACH DATABASE '$encryptedPath' AS encrypted KEY '$escaped';",
-      );
-      db.select("SELECT sqlcipher_export('encrypted');");
-      db.execute('DETACH DATABASE encrypted;');
-    } finally {
-      db.dispose();
-    }
-
-    removePlaintextBackups(file);
-    final backup = File('${file.path}.plaintext-backup');
-    file.renameSync(backup.path);
-    try {
-      encrypted.renameSync(file.path);
-      backup.deleteSync();
-    } catch (error) {
-      if (file.existsSync()) file.deleteSync();
-      if (backup.existsSync()) backup.renameSync(file.path);
-      if (encrypted.existsSync()) encrypted.deleteSync();
-      rethrow;
-    }
-  }
-
-  static void removePlaintextBackups(File databaseFile) {
-    final prefix = '${p.basename(databaseFile.path)}.plaintext-backup';
-    if (!databaseFile.parent.existsSync()) return;
-    for (final entity in databaseFile.parent.listSync()) {
-      final name = p.basename(entity.path);
-      if (entity is File && (name == prefix || name.startsWith('$prefix-'))) {
-        entity.deleteSync();
-      }
-    }
-  }
-
-  Future<File> createBackup(File destination) {
-    final source = databaseFile;
-    final key = encryptionKey;
-    if (source == null || key == null) {
-      throw StateError('Encrypted backups require a file-backed database.');
-    }
-    return createEncryptedBackup(source, destination, key);
-  }
-
-  Future<File> stageRestore(File backup) {
-    final target = databaseFile;
-    final key = encryptionKey;
-    if (target == null || key == null) {
-      throw StateError('Encrypted restore requires a file-backed database.');
-    }
-    return createEncryptedBackup(
-      backup,
-      File('${target.path}.restore-pending'),
-      key,
-    );
-  }
-
-  Future<File> createPortableBackup(File destination, String passphrase) {
-    requireBackupPassphrase(passphrase);
-    final source = databaseFile;
-    final key = encryptionKey;
-    if (source == null || key == null) {
-      throw StateError('Encrypted backups require a file-backed database.');
-    }
-    return createEncryptedBackup(source, destination, key, rekeyTo: passphrase);
-  }
-
-  Future<File> stagePortableRestore(File backup, String passphrase) {
-    final target = databaseFile;
-    final key = encryptionKey;
-    if (target == null || key == null) {
-      throw StateError('Encrypted restore requires a file-backed database.');
-    }
-    return createEncryptedBackup(
-      backup,
-      File('${target.path}.restore-pending'),
-      passphrase,
-      rekeyTo: key,
-    );
-  }
-
-  bool backupOpensWithDeviceKey(File backup) {
-    final key = encryptionKey;
-    if (key == null) {
-      throw StateError('Encrypted restore requires a file-backed database.');
-    }
-    return canOpenWithKey(backup, key);
-  }
-
-  static bool canOpenWithKey(File file, String key) {
-    try {
-      _openCipherDatabase(file, key).dispose();
-      return true;
-    } on WrongDatabaseKeyException {
-      return false;
-    }
-  }
-
-  static const _backupPagesPerStep = 16384;
-
-  static Future<File> createEncryptedBackup(
-    File source,
-    File destination,
-    String encryptionKey, {
-    String? rekeyTo,
-  }) async {
-    if (!source.existsSync()) {
-      throw ArgumentError.value(source.path, 'source', 'does not exist');
-    }
-    final sourcePath = p.canonicalize(source.absolute.path).toLowerCase();
-    final destinationPath =
-        p.canonicalize(destination.absolute.path).toLowerCase();
-    if (sourcePath == destinationPath) {
-      throw ArgumentError.value(
-        destination.path,
-        'destination',
-        'must differ from the source database',
-      );
-    }
-    destination.parent.createSync(recursive: true);
-    final writing = File('${destination.path}.writing');
-    if (writing.existsSync()) writing.deleteSync();
-
-    final sourceDatabase = _openCipherDatabase(source, encryptionKey);
-    final destinationDatabase = _openCipherDatabase(writing, encryptionKey);
-    try {
-      await sourceDatabase
-          .backup(destinationDatabase, nPage: _backupPagesPerStep)
-          .drain<void>();
-      if (rekeyTo == null) {
-        _verifyIntegrity(destinationDatabase);
-      } else {
-        destinationDatabase.execute('PRAGMA rekey = ${_sqlString(rekeyTo)};');
-      }
-    } finally {
-      destinationDatabase.dispose();
-      sourceDatabase.dispose();
-    }
-    if (rekeyTo != null) {
-      final rekeyed = _openCipherDatabase(writing, rekeyTo);
-      try {
-        _verifyIntegrity(rekeyed);
-      } finally {
-        rekeyed.dispose();
-      }
-    }
-
-    if (destination.existsSync()) destination.deleteSync();
-    writing.renameSync(destination.path);
-    return destination;
-  }
-
-  static Future<File?> backupBeforeMigration(
-    File databaseFile,
-    String encryptionKey, {
-    Directory? backupDirectory,
-  }) async {
-    if (!databaseFile.existsSync() || databaseFile.lengthSync() == 0) {
-      return null;
-    }
-    final database = _openCipherDatabase(databaseFile, encryptionKey);
-    late final int version;
-    try {
-      version =
-          database.select('PRAGMA user_version;').first.values.first as int;
-    } finally {
-      database.dispose();
-    }
-    if (version >= currentSchemaVersion) return null;
-
-    final directory =
-        backupDirectory ??
-        Directory(p.join(databaseFile.parent.path, 'backups'));
-    final destination = File(
-      p.join(
-        directory.path,
-        'kangoos-pre-migration-v$version-to-v$currentSchemaVersion.db',
-      ),
-    );
-    return createEncryptedBackup(databaseFile, destination, encryptionKey);
-  }
-
-  static void applyPendingRestore(File databaseFile, String encryptionKey) {
-    final pending = File('${databaseFile.path}.restore-pending');
-    if (!pending.existsSync()) return;
-    final pendingDatabase = _openCipherDatabase(pending, encryptionKey);
-    try {
-      _verifyIntegrity(pendingDatabase);
-    } finally {
-      pendingDatabase.dispose();
-    }
-
-    final rollback = File('${databaseFile.path}.restore-rollback');
-    if (rollback.existsSync()) rollback.deleteSync();
-    if (databaseFile.existsSync()) databaseFile.renameSync(rollback.path);
-    try {
-      pending.renameSync(databaseFile.path);
-      for (final suffix in const ['-wal', '-shm']) {
-        final sidecar = File('${databaseFile.path}$suffix');
-        if (sidecar.existsSync()) sidecar.deleteSync();
-      }
-      if (rollback.existsSync()) rollback.deleteSync();
-    } catch (_) {
-      if (databaseFile.existsSync()) databaseFile.deleteSync();
-      if (rollback.existsSync()) rollback.renameSync(databaseFile.path);
-      rethrow;
-    }
-  }
-
-  static Database _openCipherDatabase(File file, String encryptionKey) {
-    final database = sqlite3.open(file.path);
-    try {
-      _setupCipher(encryptionKey)(database);
-      return database;
-    } catch (_) {
-      database.dispose();
-      rethrow;
-    }
-  }
-
-  static void _verifyIntegrity(Database database) {
-    final result = database.select('PRAGMA integrity_check;');
-    if (result.length != 1 || result.first.values.first != 'ok') {
-      throw StateError('Database integrity check failed: $result');
-    }
-  }
-
-  static void Function(Database) _setupCipher(String encryptionKey) {
-    return (db) {
-      final escaped = encryptionKey.replaceAll("'", "''");
-      db.execute("PRAGMA key = '$escaped';");
-      if (db.select('PRAGMA cipher_version;').isEmpty) {
-        throw StateError(
-          'SQLCipher native library not found; refusing to open the '
-          'database in plaintext.',
-        );
-      }
-      try {
-        db.select('SELECT count(*) FROM sqlite_master;');
-      } catch (e) {
-        throw WrongDatabaseKeyException(e);
-      }
-    };
-  }
-
-  static String _sqlString(String value) => "'${value.replaceAll("'", "''")}'";
 }
 
 class _MemoryDeletionTargets {

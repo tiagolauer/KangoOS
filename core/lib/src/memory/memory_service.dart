@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import '../database/database.dart';
+import '../database/encrypted_database_file.dart';
 import '../database/tables/activity_summaries_table.dart';
 import '../embedding/embedding_provider.dart';
 import 'activity_repository.dart';
@@ -168,18 +169,19 @@ class MemoryService {
       delete(MemoryDeletionFilter(end: cutoff, preserveImported: true));
 
   Future<File> createBackup(File destination) =>
-      database.createBackup(destination);
+      database.encryptedFile.copyTo(destination);
 
-  Future<File> stageRestore(File backup) => database.stageRestore(backup);
+  Future<File> stageRestore(File backup) =>
+      database.encryptedFile.stageRestoreFrom(backup);
 
   Future<File> createPortableBackup(File destination, String passphrase) =>
-      database.createPortableBackup(destination, passphrase);
+      database.encryptedFile.backupWithPassphrase(destination, passphrase);
 
   Future<File> stagePortableRestore(File backup, String passphrase) =>
-      database.stagePortableRestore(backup, passphrase);
+      database.encryptedFile.stageRestoreWithPassphrase(backup, passphrase);
 
   bool backupNeedsPassphrase(File backup) =>
-      !database.backupOpensWithDeviceKey(backup);
+      !EncryptedDatabaseFile(backup, database.encryptedFile.key).canOpen();
 
   Future<MemoryDiagnosticsSnapshot> diagnostics() async {
     final provider = queryEngine?.embeddingProvider;
