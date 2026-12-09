@@ -20,10 +20,10 @@ import '../sync/sync_settings_repository.dart';
 import '../sync/sync_settings_screen.dart';
 import '../theme/kangoos_theme.dart';
 import 'activity_sparkline.dart';
+import 'chat_controller.dart';
 import 'conversation_ui_state_repository.dart';
 import 'markdown_message.dart';
 import 'memory_filter_dialog.dart';
-import 'timeline_service.dart';
 
 enum _AccentRole { primary, done, next, later }
 
@@ -155,107 +155,36 @@ class ChatHomePanel extends StatefulWidget {
 
 class _ChatHomePanelState extends State<ChatHomePanel> {
   final _syncSettingsRepository = SyncSettingsRepository();
-  final _conversationUiStateRepository = ConversationUiStateRepository();
-
-  final _history = <LlmMessage>[];
-  final _inputController = TextEditingController();
   final _inputFocusNode = FocusNode();
   final _scrollController = ScrollController();
   final _random = Random();
-  var _sending = false;
-  var _capturing = true;
-  var _semanticDegraded = false;
-  var _deepStudy = false;
-  var _memoryFilters = const MemorySearchFilters();
-  var _attachmentPaths = <String>[];
-  var _lastEvidence = <MemoryEvidence>[];
-  CancelToken? _replyCancelToken;
-  int? _conversationId;
-  String? _error;
+  late final ChatController _chat;
   List<String>? _freeformSuggestions;
-
-  bool get _started => _history.isNotEmpty;
 
   @override
   void initState() {
     super.initState();
-    _loadCaptureState();
-    _loadConversation();
+    _chat = ChatController(
+      snippets: widget.snippets,
+      memory: widget.memory,
+      conversations: widget.conversations,
+      settingsRepository: widget.settingsRepository,
+      captureSettingsRepository: widget.captureSettingsRepository,
+      providerBuilder: widget.providerBuilder,
+      connectorRuntime: widget.connectorRuntime,
+      persona: widget.persona,
+      requestConnectorApproval: _requestConnectorApproval,
+      onHistoryAdvanced: _scrollToEnd,
+    );
+    _chat.initialize();
   }
 
   @override
   void dispose() {
-    _replyCancelToken?.cancel();
-    _inputController.dispose();
+    _chat.dispose();
     _inputFocusNode.dispose();
     _scrollController.dispose();
     super.dispose();
-  }
-
-  Future<void> _loadCaptureState() async {
-    final settings = await widget.captureSettingsRepository.load();
-    if (mounted) setState(() => _capturing = !settings.paused);
-  }
-
-  Future<void> _loadConversation() async {
-    final id = await widget.conversations.latestId();
-    if (id == null || !mounted) return;
-    final messages = await widget.conversations.messages(id);
-    final uiState = await _conversationUiStateRepository.load(id);
-    if (!mounted) return;
-    setState(() {
-      _conversationId = id;
-      _history
-        ..clear()
-        ..addAll(
-          messages.map(
-            (m) => LlmMessage(
-              role: m.role,
-              content: _displayMessageContent(m.content),
-            ),
-          ),
-        );
-      _memoryFilters = uiState.filters;
-      _attachmentPaths = uiState.attachmentPaths;
-      _lastEvidence = uiState.evidence;
-    });
-  }
-
-  void _startNewChat() {
-    _replyCancelToken?.cancel();
-    setState(() {
-      _conversationId = null;
-      _history.clear();
-      _error = null;
-      _memoryFilters = const MemorySearchFilters();
-      _attachmentPaths = [];
-      _lastEvidence = [];
-    });
-  }
-
-  Future<void> _loadConversationById(int id) async {
-    _replyCancelToken?.cancel();
-    final messages = await widget.conversations.messages(id);
-    final uiState = await _conversationUiStateRepository.load(id);
-    if (!mounted) return;
-    setState(() {
-      _conversationId = id;
-      _error = null;
-      _history
-        ..clear()
-        ..addAll(
-          messages.map(
-            (m) => LlmMessage(
-              role: m.role,
-              content: _displayMessageContent(m.content),
-            ),
-          ),
-        );
-      _memoryFilters = uiState.filters;
-      _attachmentPaths = uiState.attachmentPaths;
-      _lastEvidence = uiState.evidence;
-    });
-    _scrollToEnd();
   }
 
   Future<void> _openHistory() async {
@@ -265,15 +194,11 @@ class _ChatHomePanelState extends State<ChatHomePanel> {
       builder:
           (context) => ConversationHistorySheet(
             conversations: widget.conversations,
-            currentConversationId: _conversationId,
+            currentConversationId: _chat.conversationId,
           ),
     );
-    if (selectedId != null) await _loadConversationById(selectedId);
-    if (_conversationId != null &&
-        (await widget.conversations.messages(_conversationId!)).isEmpty &&
-        mounted) {
-      _startNewChat();
-    }
+    if (selectedId != null) await _chat.openConversation(selectedId);
+    if (mounted) await _chat.discardEmptyConversation();
   }
 
   void _shuffleFreeformSuggestions() {
@@ -371,124 +296,6 @@ class _ChatHomePanelState extends State<ChatHomePanel> {
     }
   }
 
-  Future<void> _send(String text) async {
-    final l10n = AppLocalizations.of(context);
-    final trimmed = text.trim();
-    if (trimmed.isEmpty || _sending) return;
-    setState(() => _semanticDegraded = false);
-
-    final settings = await widget.settingsRepository.load();
-    if (settings.model.isEmpty) {
-      setState(() => _error = l10n.setModelFirst);
-      return;
-    }
-    if (settings.requiresApiKey && settings.apiKey.isEmpty) {
-      setState(() => _error = l10n.setApiKeyFirst);
-      return;
-    }
-
-    final priorHistory = List<LlmMessage>.of(_history);
-    final conversationId =
-        _conversationId ??= await widget.conversations.create();
-    await _saveConversationUiState(conversationId);
-    final userMessageId = await widget.conversations.appendMessage(
-      conversationId,
-      LlmRole.user,
-      trimmed,
-    );
-
-    final cancelToken = CancelToken();
-    setState(() {
-      _error = null;
-      _history.add(LlmMessage(role: LlmRole.user, content: trimmed));
-      _history.add(const LlmMessage(role: LlmRole.assistant, content: ''));
-      _inputController.clear();
-      _sending = true;
-      _replyCancelToken = cancelToken;
-    });
-    _scrollToEnd();
-
-    final buildProvider = widget.providerBuilder ?? (s) => s.buildProvider();
-    final provider = buildProvider(settings);
-    final attachmentContext = await buildAttachmentContext(_attachmentPaths);
-    final deepStudyRequested = _deepStudy;
-
-    var reply = '';
-    var evidence = <MemoryEvidence>[];
-    ConnectorSession? connectorSession;
-    try {
-      connectorSession = await widget.connectorRuntime?.open();
-      final personaProvider = widget.persona?.promptContent;
-      final ragChat = RagChat(
-        snippets: widget.snippets,
-        memory: widget.memory,
-        agent: MemoryAgent(
-          memory: widget.memory,
-          connectors: connectorSession?.registry,
-          personaProvider: personaProvider,
-        ),
-        personaProvider: personaProvider,
-        onSemanticSearchError: (_) {
-          if (mounted) setState(() => _semanticDegraded = true);
-        },
-        onInvestigation: (investigation) {
-          evidence = investigation.evidence;
-          if (mounted && _conversationId == conversationId) {
-            setState(() => _lastEvidence = evidence);
-          }
-        },
-      );
-      reply = await collectLlmReply(
-        ragChat.reply(
-          provider: provider,
-          history: priorHistory,
-          userMessage: trimmed,
-          deepStudy: _deepStudy,
-          cancelToken: cancelToken,
-          conversationId: conversationId,
-          connectorPermissionChecker: connectorSession?.permissionChecker,
-          connectorApprovalRequester: _requestConnectorApproval,
-          memoryFilters: _memoryFilters,
-          untrustedAttachmentContext: attachmentContext,
-        ),
-        cancelToken: cancelToken,
-        onPartial: (partial) {
-          reply = partial;
-          if (!mounted || _conversationId != conversationId) return;
-          setState(() {
-            _history[_history.length - 1] = LlmMessage(
-              role: LlmRole.assistant,
-              content: partial,
-            );
-          });
-          _scrollToEnd();
-        },
-      );
-    } catch (e) {
-      if (mounted && _conversationId == conversationId) {
-        setState(
-          () => _error = l10n.chatRequestFailed(describeLlmError(l10n, e)),
-        );
-      }
-    } finally {
-      connectorSession?.close();
-      await _persistReply(
-        conversationId,
-        userMessageId,
-        reply,
-        trimmed,
-        deepStudyRequested,
-      );
-      await _saveConversationUiState(conversationId, evidence: evidence);
-      if (mounted) {
-        setState(() {
-          _sending = false;
-          _replyCancelToken = null;
-        });
-      }
-    }
-  }
-
   Future<bool> _requestConnectorApproval(ConnectorApproval approval) async {
     if (!mounted) return false;
     return await showDialog<bool>(
@@ -522,7 +329,7 @@ class _ChatHomePanelState extends State<ChatHomePanel> {
     final runtime = widget.connectorRuntime;
     final persona = widget.persona;
     if (runtime == null || persona == null) return;
-    _conversationId ??= await widget.conversations.create();
+    final conversationId = await _chat.ensureConversation();
     if (!mounted) return;
     await Navigator.of(context).push(
       MaterialPageRoute(
@@ -531,106 +338,32 @@ class _ChatHomePanelState extends State<ChatHomePanel> {
               repository: runtime.repository,
               credentials: runtime.credentials,
               persona: persona,
-              conversationId: _conversationId!,
+              conversationId: conversationId,
             ),
       ),
     );
   }
 
-  void _stopReply() => _replyCancelToken?.cancel();
-
-  Future<void> _persistReply(
-    int conversationId,
-    int userMessageId,
-    String reply,
-    String userMessage,
-    bool deepStudy,
-  ) async {
-    if (reply.isNotEmpty) {
-      await widget.conversations.appendMessage(
-        conversationId,
-        LlmRole.assistant,
-        deepStudy ? '$deepStudyMessageMarker\n$reply' : reply,
-      );
-      return;
-    }
-
-    await widget.conversations.deleteMessage(userMessageId);
-    if (!mounted || _conversationId != conversationId) return;
-    setState(() {
-      _history.removeLast();
-      _history.removeLast();
-      _inputController.text = userMessage;
-    });
-  }
-
-  Future<void> _saveConversationUiState(
-    int conversationId, {
-    List<MemoryEvidence>? evidence,
-  }) => _conversationUiStateRepository.save(
-    conversationId,
-    ConversationUiState(
-      filters: _memoryFilters,
-      attachmentPaths: _attachmentPaths,
-      evidence: evidence ?? _lastEvidence,
-    ),
-  );
-
   Future<void> _openMemoryFilters() async {
     final filters = await showMemoryFilterDialog(
       context: context,
       memory: widget.memory,
-      initial: _memoryFilters,
+      initial: _chat.memoryFilters,
     );
     if (filters == null || !mounted) return;
-    setState(() => _memoryFilters = filters);
-    if (_conversationId case final conversationId?) {
-      await _saveConversationUiState(conversationId);
-    }
+    await _chat.updateMemoryFilters(filters);
   }
 
   Future<void> _attachFile() async {
     final files = await openFiles();
     if (files.isEmpty || !mounted) return;
-    await _addAttachments(files.map((file) => file.path));
+    await _chat.addAttachments(files.map((file) => file.path));
   }
 
   Future<void> _attachFolder() async {
     final selected = await getDirectoryPath();
     if (selected == null || !mounted) return;
-    await _addAttachments([selected]);
-  }
-
-  Future<void> _addAttachments(Iterable<String> paths) async {
-    setState(() {
-      _attachmentPaths =
-          {
-            ..._attachmentPaths,
-            ...paths.where((item) => item.trim().isNotEmpty),
-          }.take(maxChatAttachmentRoots).toList();
-    });
-    if (_conversationId case final conversationId?) {
-      await _saveConversationUiState(conversationId);
-    }
-  }
-
-  Future<void> _removeAttachment(String path) async {
-    setState(() => _attachmentPaths.remove(path));
-    if (_conversationId case final conversationId?) {
-      await _saveConversationUiState(conversationId);
-    }
-  }
-
-  void _retryLast() {
-    if (_sending) return;
-    LlmMessage? lastUser;
-    for (final message in _history.reversed) {
-      if (message.role == LlmRole.user) {
-        lastUser = message;
-        break;
-      }
-    }
-    if (lastUser != null) _send(lastUser.content);
+    await _chat.addAttachments([selected]);
   }
 
   void _scrollToEnd() {
@@ -644,16 +377,31 @@ class _ChatHomePanelState extends State<ChatHomePanel> {
     });
   }
 
+  String _errorMessage(AppLocalizations l10n, ChatError error) =>
+      switch (error) {
+        ChatMissingModel() => l10n.setModelFirst,
+        ChatMissingApiKey() => l10n.setApiKeyFirst,
+        ChatRequestFailed(:final cause) => l10n.chatRequestFailed(
+          describeLlmError(l10n, cause),
+        ),
+      };
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: _chat,
+    builder: (context, _) => _buildPanel(context),
+  );
+
+  Widget _buildPanel(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final error = _chat.error;
     return Column(
       children: [
         _Header(
-          capturing: _capturing,
-          showNewChat: _started,
+          capturing: _chat.capturing,
+          showNewChat: _chat.started,
           onOpenNavigation: widget.onOpenNavigation,
-          onNewChat: _startNewChat,
+          onNewChat: _chat.startNewChat,
           onOpenHistory: _openHistory,
           onIndexMissing: _indexMissing,
           onOpenCaptureSettings: () async {
@@ -667,7 +415,7 @@ class _ChatHomePanelState extends State<ChatHomePanel> {
                     ),
               ),
             );
-            _loadCaptureState();
+            _chat.refreshCaptureState();
           },
           onOpenLlmSettings:
               () => Navigator.of(context).push(
@@ -693,7 +441,7 @@ class _ChatHomePanelState extends State<ChatHomePanel> {
           onExportSnippets: _exportSnippets,
           onImportSnippets: _importSnippets,
         ),
-        if (_error != null)
+        if (error != null)
           Container(
             width: double.infinity,
             color: Theme.of(context).colorScheme.errorContainer,
@@ -702,21 +450,21 @@ class _ChatHomePanelState extends State<ChatHomePanel> {
               children: [
                 Expanded(
                   child: Text(
-                    _error!,
+                    _errorMessage(l10n, error),
                     style: TextStyle(
                       color: Theme.of(context).colorScheme.onErrorContainer,
                     ),
                   ),
                 ),
                 TextButton.icon(
-                  onPressed: _sending ? null : _retryLast,
+                  onPressed: _chat.sending ? null : _chat.retryLast,
                   icon: const Icon(Icons.refresh),
                   label: const Text('Tentar novamente'),
                 ),
               ],
             ),
           ),
-        if (_semanticDegraded)
+        if (_chat.semanticDegraded)
           Container(
             width: double.infinity,
             color: Theme.of(context).colorScheme.tertiaryContainer,
@@ -742,34 +490,28 @@ class _ChatHomePanelState extends State<ChatHomePanel> {
           ),
         Expanded(
           child:
-              _started ? _buildConversation(context) : _buildGreeting(context),
+              _chat.started
+                  ? _buildConversation(context)
+                  : _buildGreeting(context),
         ),
         _Composer(
-          controller: _inputController,
+          controller: _chat.input,
           focusNode: _inputFocusNode,
-          sending: _sending,
-          deepStudy: _deepStudy,
-          onDeepStudyChanged: (value) => setState(() => _deepStudy = value),
-          filtersActive: _hasMemoryFilters,
-          attachmentPaths: _attachmentPaths,
+          sending: _chat.sending,
+          deepStudy: _chat.deepStudy,
+          onDeepStudyChanged: _chat.setDeepStudy,
+          filtersActive: _chat.hasMemoryFilters,
+          attachmentPaths: _chat.attachmentPaths,
           onOpenFilters: _openMemoryFilters,
           onAttachFile: _attachFile,
           onAttachFolder: _attachFolder,
-          onRemoveAttachment: _removeAttachment,
-          onSubmit: _send,
-          onStop: _stopReply,
+          onRemoveAttachment: _chat.removeAttachment,
+          onSubmit: _chat.send,
+          onStop: _chat.stopReply,
         ),
       ],
     );
   }
-
-  bool get _hasMemoryFilters =>
-      _memoryFilters.sources.isNotEmpty ||
-      _memoryFilters.applications.isNotEmpty ||
-      _memoryFilters.modalities.isNotEmpty ||
-      _memoryFilters.projects.isNotEmpty ||
-      _memoryFilters.start != null ||
-      _memoryFilters.end != null;
 
   Widget _buildGreeting(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
@@ -834,11 +576,11 @@ class _ChatHomePanelState extends State<ChatHomePanel> {
               Container(
                 width: 9,
                 height: 9,
-                color: _capturing ? colors.secondary : colors.onPrimary,
+                color: _chat.capturing ? colors.secondary : colors.onPrimary,
               ),
               const SizedBox(width: 9),
               Text(
-                _capturing
+                _chat.capturing
                     ? l10n.captureActiveStatus
                     : l10n.capturePausedStatus,
                 style: textTheme.titleMedium?.copyWith(color: colors.onPrimary),
@@ -868,7 +610,7 @@ class _ChatHomePanelState extends State<ChatHomePanel> {
                   );
                   return ActivitySparkline(
                     hourlyMinutes: hourly,
-                    isCapturing: _capturing,
+                    isCapturing: _chat.capturing,
                     foregroundColor: colors.onPrimary,
                     backgroundColor: colors.primary,
                   );
@@ -925,7 +667,10 @@ class _ChatHomePanelState extends State<ChatHomePanel> {
                   return Column(
                     children: [
                       for (final prompt in prompts)
-                        _FreeformChip(text: prompt, onTap: () => _send(prompt)),
+                        _FreeformChip(
+                          text: prompt,
+                          onTap: () => _chat.send(prompt),
+                        ),
                       _StartNewChatChip(
                         onTap: () => _inputFocusNode.requestFocus(),
                       ),
@@ -958,7 +703,10 @@ class _ChatHomePanelState extends State<ChatHomePanel> {
                           Text(l10n.quickActions, style: textTheme.labelSmall),
                           const SizedBox(height: 8),
                           for (final action in summaryActions)
-                            _SummaryActionCard(action: action, onTap: _send),
+                            _SummaryActionCard(
+                              action: action,
+                              onTap: _chat.send,
+                            ),
                           const SizedBox(height: 34),
                           quickQuestions,
                         ],
@@ -991,7 +739,7 @@ class _ChatHomePanelState extends State<ChatHomePanel> {
                                   itemBuilder:
                                       (context, index) => _SummaryActionCard(
                                         action: summaryActions[index],
-                                        onTap: _send,
+                                        onTap: _chat.send,
                                       ),
                                 ),
                               ],
@@ -1021,13 +769,13 @@ class _ChatHomePanelState extends State<ChatHomePanel> {
     return ListView.builder(
       controller: _scrollController,
       padding: const EdgeInsets.fromLTRB(24, 24, 24, 12),
-      itemCount: _history.length + (_lastEvidence.isEmpty ? 0 : 1),
+      itemCount: _chat.history.length + (_chat.lastEvidence.isEmpty ? 0 : 1),
       itemBuilder: (context, index) {
-        if (index == _history.length) {
+        if (index == _chat.history.length) {
           return Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 920),
-              child: _EvidencePanel(evidence: _lastEvidence),
+              child: _EvidencePanel(evidence: _chat.lastEvidence),
             ),
           );
         }
@@ -1035,16 +783,16 @@ class _ChatHomePanelState extends State<ChatHomePanel> {
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 920),
             child: _ChatBubble(
-              message: _history[index],
+              message: _chat.history[index],
               pending:
-                  _sending &&
-                  index == _history.length - 1 &&
-                  _history[index].content.isEmpty,
+                  _chat.sending &&
+                  index == _chat.history.length - 1 &&
+                  _chat.history[index].content.isEmpty,
               onRetry:
-                  !_sending &&
-                          index == _history.length - 1 &&
-                          _history[index].role == LlmRole.assistant
-                      ? _retryLast
+                  !_chat.sending &&
+                          index == _chat.history.length - 1 &&
+                          _chat.history[index].role == LlmRole.assistant
+                      ? _chat.retryLast
                       : null,
             ),
           ),
@@ -1053,11 +801,6 @@ class _ChatHomePanelState extends State<ChatHomePanel> {
     );
   }
 }
-
-String _displayMessageContent(String content) =>
-    content.startsWith(deepStudyMessageMarker)
-        ? content.substring(deepStudyMessageMarker.length).trim()
-        : content;
 
 enum _HeaderAction {
   indexSnippets,
